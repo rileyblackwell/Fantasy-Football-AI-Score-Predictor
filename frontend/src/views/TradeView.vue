@@ -1,22 +1,29 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { copyText } from '../lib/clipboard'
 import { injuryClass, injuryShort, points, SCORING_NAMES, signedPoints } from '../lib/format'
 import { scoring } from '../lib/store'
 import {
   basisNote,
   fetchRestOfSeason,
+  filterPlayersToWeeks,
+  isPlayoffWeek,
   judgeTrade,
   MAX_PER_SIDE,
   parseSide,
+  PLAYOFF_END,
+  PLAYOFF_START,
   type RosPlayer,
   type RosResponse,
+  sampleTrades,
   weekByWeek,
 } from '../lib/trade'
 import PageHero from '../components/PageHero.vue'
 import PlayerAvatar from '../components/PlayerAvatar.vue'
 import PosChip from '../components/PosChip.vue'
 import StateMessage from '../components/StateMessage.vue'
+import TradeBalanceChart from '../components/TradeBalanceChart.vue'
 import TradePicker from '../components/TradePicker.vue'
 
 type Side = 'give' | 'get'
@@ -24,16 +31,31 @@ type Side = 'give' | 'get'
 const route = useRoute()
 const router = useRouter()
 
-// Both sides and the last week live in the URL (?give=a,b&get=c&through=17) so a trade can be shared.
+// Both sides, through-week, and playoffs preset live in the URL so a trade can be shared.
 const give = ref<string[]>(parseSide(route.query.give))
 const get = ref<string[]>(parseSide(route.query.get, give.value))
 const through = ref<number | undefined>(Number(route.query.through) || undefined)
+const playoffsOnly = ref(route.query.playoffs === '1')
 
 const meta = ref<Omit<RosResponse, 'players'> | null>(null)
 const pool = ref<RosPlayer[]>([])
 const details = ref<Record<string, RosPlayer>>({})
 const loading = ref(true)
 const error = ref('')
+const copied = ref(false)
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+
+onBeforeUnmount(() => clearTimeout(copyTimer))
+
+async function share() {
+  if (await copyText(window.location.href)) {
+    copied.value = true
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copied.value = false
+    }, 2000)
+  }
+}
 
 const poolById = computed(() => new Map(pool.value.map((p) => [p.player_id, p])))
 const rowsFor = (ids: string[]) =>
@@ -44,22 +66,55 @@ const rowsFor = (ids: string[]) =>
 const giveRows = computed(() => rowsFor(give.value))
 const getRows = computed(() => rowsFor(get.value))
 const picked = computed(() => [...give.value, ...get.value])
-const ready = computed(() => giveRows.value.length > 0 && getRows.value.length > 0)
-const verdict = computed(() => judgeTrade(giveRows.value, getRows.value))
 
-const weeks = computed(() =>
-  ready.value &&
-  meta.value?.from_week &&
-  meta.value.through_week &&
-  [...giveRows.value, ...getRows.value].every((p) => p.games)
-    ? weekByWeek(giveRows.value, getRows.value, meta.value.from_week, meta.value.through_week)
-    : [],
+const canShowPlayoffs = computed(
+  () => (meta.value?.from_week ?? 99) <= PLAYOFF_END && (meta.value?.last_week ?? 0) >= PLAYOFF_START,
 )
+const activePlayoffs = computed(() => playoffsOnly.value && canShowPlayoffs.value)
+const activeGiveRows = computed(() =>
+  activePlayoffs.value ? filterPlayersToWeeks(giveRows.value, PLAYOFF_START, PLAYOFF_END) : giveRows.value,
+)
+const activeGetRows = computed(() =>
+  activePlayoffs.value ? filterPlayersToWeeks(getRows.value, PLAYOFF_START, PLAYOFF_END) : getRows.value,
+)
+const ready = computed(() => activeGiveRows.value.length > 0 && activeGetRows.value.length > 0)
+const verdict = computed(() => judgeTrade(activeGiveRows.value, activeGetRows.value))
+
+const weeks = computed(() => {
+  if (
+    !ready.value ||
+    !meta.value?.from_week ||
+    !meta.value.through_week ||
+    ![...giveRows.value, ...getRows.value].every((p) => p.games)
+  ) {
+    return []
+  }
+  const all = weekByWeek(giveRows.value, getRows.value, meta.value.from_week, meta.value.through_week)
+  return activePlayoffs.value ? all.filter((w) => isPlayoffWeek(w.week)) : all
+})
 const throughOptions = computed(() => {
   const m = meta.value
   if (!m?.from_week || !m.last_week) return []
   return Array.from({ length: m.last_week - m.from_week + 1 }, (_, i) => m.from_week! + i)
 })
+const examples = computed(() => sampleTrades(pool.value))
+
+function togglePlayoffsOnly() {
+  playoffsOnly.value = !playoffsOnly.value
+  if (
+    playoffsOnly.value &&
+    through.value &&
+    meta.value?.last_week &&
+    through.value < Math.min(PLAYOFF_END, meta.value.last_week)
+  ) {
+    through.value = undefined
+  }
+}
+
+function onThroughChange(e: Event) {
+  playoffsOnly.value = false
+  through.value = Number((e.target as HTMLSelectElement).value)
+}
 
 async function loadPool() {
   loading.value = true
@@ -95,11 +150,12 @@ async function loadDetails() {
 watch([scoring, through], loadPool, { immediate: true })
 watch(picked, loadDetails)
 
-watch([give, get, through], () => {
+watch([give, get, through, playoffsOnly], () => {
   const query: Record<string, string> = {}
   if (give.value.length) query.give = give.value.join(',')
   if (get.value.length) query.get = get.value.join(',')
   if (through.value && through.value !== meta.value?.last_week) query.through = String(through.value)
+  if (playoffsOnly.value) query.playoffs = '1'
   router.replace({ query })
 })
 
@@ -118,8 +174,8 @@ function swap() {
 }
 
 const sides = computed(() => [
-  { key: 'give' as Side, title: 'You give', rows: giveRows.value, total: verdict.value.giveTotal },
-  { key: 'get' as Side, title: 'You get', rows: getRows.value, total: verdict.value.getTotal },
+  { key: 'give' as Side, title: 'You give', rows: activeGiveRows.value, total: verdict.value.giveTotal },
+  { key: 'get' as Side, title: 'You get', rows: activeGetRows.value, total: verdict.value.getTotal },
 ])
 
 const headline = computed(() => {
@@ -129,18 +185,23 @@ const headline = computed(() => {
   return v.lean === 'clear' ? 'You lose this trade' : 'Slight edge to them'
 })
 
+const heroEyebrow = computed(() => {
+  const m = meta.value
+  if (!m?.from_week) return `${SCORING_NAMES[scoring.value]} scoring`
+  if (activePlayoffs.value) {
+    const start = Math.max(m.from_week, PLAYOFF_START)
+    const end = Math.min(m.through_week ?? PLAYOFF_END, PLAYOFF_END)
+    return `Weeks ${start}–${end} (Playoffs) · ${SCORING_NAMES[scoring.value]} scoring`
+  }
+  return `Weeks ${m.from_week}–${m.through_week} · ${SCORING_NAMES[scoring.value]} scoring`
+})
+
 const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
 </script>
 
 <template>
   <section>
-    <PageHero
-      :eyebrow="
-        meta?.from_week
-          ? `Weeks ${meta.from_week}–${meta.through_week} · ${SCORING_NAMES[scoring]} scoring`
-          : `${SCORING_NAMES[scoring]} scoring`
-      "
-    >
+    <PageHero :eyebrow="heroEyebrow">
       <template #title>Trade <span>analyzer</span></template>
       <p>
         Put the players you'd give up on one side and the ones you'd get on the other. Each player's projected
@@ -148,22 +209,70 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
       </p>
     </PageHero>
 
-    <div class="mt-4 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">
-      <label v-if="throughOptions.length > 1" class="flex items-center gap-2 text-[14px] font-semibold text-muted">
+    <div class="mt-4 mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
+      <label v-if="throughOptions.length > 1" for="trade-through" class="flex items-center gap-2 text-[14px] font-semibold text-muted">
         Through
         <select
+          id="trade-through"
           :value="meta?.through_week"
           class="control control-select"
           aria-label="Count games through week"
-          @change="through = Number(($event.target as HTMLSelectElement).value)"
+          @change="onThroughChange"
         >
           <option v-for="w in throughOptions" :key="w" :value="w">
             Week {{ w }}{{ w === meta?.last_week ? ' (season end)' : '' }}
           </option>
         </select>
       </label>
-      <button v-if="picked.length" type="button" class="pill" @click="swap">Swap sides</button>
-      <button v-if="picked.length" type="button" class="pill" @click="(give = []), (get = [])">Clear all</button>
+      <button
+        v-if="canShowPlayoffs"
+        id="trade-playoffs-toggle"
+        type="button"
+        class="pill"
+        :class="{ 'pill-on': activePlayoffs }"
+        :aria-pressed="activePlayoffs"
+        @click="togglePlayoffsOnly"
+      >
+        Playoffs only (Wks {{ PLAYOFF_START }}–{{ PLAYOFF_END }})
+      </button>
+      <button v-if="picked.length" id="trade-swap" type="button" class="pill" @click="swap">Swap sides</button>
+      <button
+        v-if="picked.length"
+        id="trade-share"
+        type="button"
+        class="pill inline-flex items-center gap-1.5"
+        @click="share"
+      >
+        <svg
+          v-if="copied"
+          viewBox="0 0 24 24"
+          class="size-3.5 text-good"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 13l4 4L19 7" />
+        </svg>
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          class="size-3.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+        {{ copied ? 'Copied!' : 'Copy link' }}
+      </button>
+      <button v-if="picked.length" id="trade-clear" type="button" class="pill" @click="(give = []), (get = [])">Clear all</button>
     </div>
 
     <div v-if="error" class="card">
@@ -190,31 +299,44 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
       </div>
     </div>
     <div v-else-if="!meta?.from_week" class="card">
-      <StateMessage kind="empty" title="No games left">
+      <StateMessage kind="empty" icon="calendar" title="No games left">
         <span>The season is over, so there is nothing left to project.</span>
       </StateMessage>
     </div>
     <template v-else>
       <!-- The verdict -->
-      <div class="card mb-4 px-6 py-5 max-tab:px-4 max-tab:py-4" aria-live="polite">
+      <div
+        class="mb-4 px-6 py-5 max-tab:px-4 max-tab:py-4"
+        :class="
+          ready
+            ? [
+                'verdict-card',
+                verdict.outcome === 'gain' ? 'verdict-good' : verdict.outcome === 'lose' ? 'verdict-bad' : '',
+              ]
+            : 'card'
+        "
+        aria-live="polite"
+      >
         <template v-if="ready">
           <div :class="statLabel">{{ headline }}</div>
           <div class="mt-1 flex flex-wrap items-baseline gap-x-3">
             <div
-              class="font-display text-[40px] leading-none font-extrabold tabular-nums max-tab:text-[32px]"
+              class="font-display text-[40px] leading-none font-extrabold tracking-[-0.02em] tabular-nums max-tab:text-[32px]"
               :class="verdict.outcome === 'gain' ? 'text-good' : verdict.outcome === 'lose' ? 'text-bad' : ''"
             >
               {{ signedPoints(verdict.net) }} pts
             </div>
-            <div class="text-[14.5px] text-muted">for the rest of the season</div>
+            <div class="text-[14.5px] text-muted">
+              {{ activePlayoffs ? `during fantasy playoffs (Weeks ${PLAYOFF_START}–${PLAYOFF_END})` : 'for the rest of the season' }}
+            </div>
           </div>
           <p class="mt-2.5 mb-0 text-[14.5px] text-muted">
             You'd get {{ points(verdict.getTotal) }} projected points and give up {{ points(verdict.giveTotal) }}<template
               v-if="verdict.outcome === 'even'"
               >, close enough that fit and depth should decide it.</template
             ><template v-else>.</template>
-            <template v-if="getRows.length !== giveRows.length">
-              It's {{ getRows.length }} for {{ giveRows.length }}, so the side with more players only gets their
+            <template v-if="activeGetRows.length !== activeGiveRows.length">
+              It's {{ activeGetRows.length }} for {{ activeGiveRows.length }}, so the side with more players only gets their
               points if they'd make the starting lineup, and someone needs a roster spot.
             </template>
           </p>
@@ -226,6 +348,18 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
           <p class="mt-1 mb-0 text-[14px] text-muted">
             Search by name or team, like "Bijan" or "DET". Up to {{ MAX_PER_SIDE }} players a side.
           </p>
+          <div v-if="!picked.length && examples.length" class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="text-[12.5px] font-semibold text-muted">Try an example:</span>
+            <button
+              v-for="ex in examples"
+              :key="ex.label"
+              type="button"
+              class="rounded-full border border-line bg-surface-2 px-3 py-1 text-[12.5px] font-semibold text-fg transition-[color,border-color,transform] duration-150 hover:border-accent/50 hover:text-accent active:scale-[0.98]"
+              @click="(give = ex.give), (get = ex.get)"
+            >
+              {{ ex.label }}
+            </button>
+          </div>
         </template>
       </div>
 
@@ -297,6 +431,12 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
         </div>
       </div>
 
+      <!-- Week-by-week balance chart -->
+      <div v-if="weeks.length" class="card mt-4 px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+        <h2 class="section-title">Weekly trade balance</h2>
+        <TradeBalanceChart :weeks="weeks" />
+      </div>
+
       <!-- Week by week -->
       <div v-if="weeks.length" class="card mt-4 overflow-x-auto">
         <table class="data-table">
@@ -310,8 +450,18 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
             </tr>
           </thead>
           <tbody>
-            <tr v-for="w in weeks" :key="w.week">
-              <td class="font-semibold">{{ w.week }}</td>
+            <tr v-for="w in weeks" :key="w.week" :class="isPlayoffWeek(w.week) ? 'bg-accent-soft/35' : ''">
+              <td class="font-semibold">
+                <span class="inline-flex items-center gap-1.5">
+                  {{ w.week }}
+                  <span
+                    v-if="isPlayoffWeek(w.week)"
+                    class="rounded-sm bg-accent-soft px-1.5 py-px text-[10px] font-extrabold tracking-[0.04em] text-accent uppercase"
+                  >
+                    Playoffs
+                  </span>
+                </span>
+              </td>
               <td class="text-right">{{ points(w.give) }}</td>
               <td class="text-right">{{ points(w.get) }}</td>
               <td

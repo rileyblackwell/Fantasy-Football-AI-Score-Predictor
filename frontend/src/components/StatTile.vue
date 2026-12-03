@@ -8,16 +8,16 @@ withDefaults(defineProps<{ label: string; value: string; accent?: boolean; value
 
 <template>
   <div
-    class="card flex flex-col px-5 py-[18px]"
+    class="card card-interactive flex flex-col px-5 py-[18px]"
     :class="
       accent
-        ? 'border-[color-mix(in_srgb,var(--accent)_35%,var(--border))]! bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent-soft)_70%,var(--surface)),var(--surface)_75%)]!'
+        ? 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent-soft)_55%,var(--surface)),var(--surface)_72%)]! shadow-[inset_0_3px_0_var(--accent),var(--shadow)]!'
         : ''
     "
   >
     <div class="text-[12px] font-bold tracking-[0.08em] text-muted uppercase">{{ label }}</div>
     <div
-      class="mt-1.5 mb-1 font-display text-[38px] leading-[1.05] font-extrabold tabular-nums"
+      class="mt-1.5 mb-1 font-display text-[38px] leading-[1.02] font-extrabold tracking-[-0.02em] tabular-nums"
       :class="[accent ? 'text-accent' : '', valueClass]"
     >
       {{ value }}

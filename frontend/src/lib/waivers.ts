@@ -1,6 +1,9 @@
 import { get, type Scoring } from './api'
+import { matchesPosition } from './format'
 
 export const WAIVER_POSITIONS = ['QB', 'RB', 'WR', 'TE'] as const
+export type WaiverSortKey = 'trend' | 'snaps' | 'targets' | 'projected'
+export const WAIVER_SORT_KEYS: WaiverSortKey[] = ['trend', 'snaps', 'targets', 'projected']
 
 /** Projection rank at or above which a player is probably already rostered in a 12-team league. */
 export const STARTER_RANK: Record<string, number> = { QB: 12, RB: 24, WR: 30, TE: 12 }
@@ -62,15 +65,32 @@ export interface WaiverFilters {
   position: string
   hideStarters: boolean
   hideOut: boolean
+  search?: string
+  teamNickname?: (abbr: string) => string | undefined
 }
 
 export function filterWaivers(rows: WaiverRow[], filters: WaiverFilters): WaiverRow[] {
+  const q = (filters.search ?? '').trim().toLowerCase()
   return rows.filter(
     (r) =>
-      (filters.position === 'ALL' || r.position === filters.position) &&
+      matchesPosition(r.position, filters.position) &&
       (!filters.hideStarters || !isLikelyStarter(r)) &&
-      (!filters.hideOut || r.injury_status !== 'Out'),
+      (!filters.hideOut || r.injury_status !== 'Out') &&
+      (!q ||
+        r.name.toLowerCase().includes(q) ||
+        r.team.toLowerCase() === q ||
+        (filters.teamNickname?.(r.team) ?? '').toLowerCase().includes(q)),
   )
+}
+
+export function sortWaivers(rows: WaiverRow[], sortBy: WaiverSortKey): WaiverRow[] {
+  const sorters: Record<WaiverSortKey, (a: WaiverRow, b: WaiverRow) => number> = {
+    trend: (a, b) => b.trend_score - a.trend_score,
+    snaps: (a, b) => (b.snap_share.change ?? -99) - (a.snap_share.change ?? -99) || b.trend_score - a.trend_score,
+    targets: (a, b) => (b.target_share.change ?? -99) - (a.target_share.change ?? -99) || b.trend_score - a.trend_score,
+    projected: (a, b) => (b.projected ?? -1) - (a.projected ?? -1) || b.trend_score - a.trend_score,
+  }
+  return [...rows].sort(sorters[sortBy])
 }
 
 /** A share (0-1) as a whole percent, e.g. 0.853 -> "85%". */

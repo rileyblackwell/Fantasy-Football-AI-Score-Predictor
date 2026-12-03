@@ -2,9 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api, type PredictionRow } from '../lib/api'
-import { byeFlag, injuryClass, injuryShort, points, relativeTime, SCORING_NAMES } from '../lib/format'
+import { consistencyInfo, rangeBar } from '../lib/consistency'
+import { byeFlag, injuryClass, injuryShort, matchesPosition, points, relativeTime, SCORING_NAMES } from '../lib/format'
 import { hitRate } from '../lib/grade'
-import { scoring } from '../lib/store'
+import { MAX_PICKS } from '../lib/startSit'
+import { compareList, isComparing, isOnRoster, roster, scoring, toggleCompare, toggleRoster } from '../lib/store'
 import { loadSummary, summary, summaryError, team } from '../lib/summary'
 import PlayerAvatar from '../components/PlayerAvatar.vue'
 import PosChip from '../components/PosChip.vue'
@@ -13,11 +15,13 @@ import PageHero from '../components/PageHero.vue'
 import StateMessage from '../components/StateMessage.vue'
 import GradeMark from '../components/GradeMark.vue'
 
-type SortKey = 'projected' | 'recent' | 'name' | 'team' | 'actual'
+type SortKey = 'projected' | 'floor' | 'ceiling' | 'recent' | 'name' | 'team' | 'actual'
 type SortDir = 'asc' | 'desc'
-const SORT_KEYS: SortKey[] = ['projected', 'recent', 'name', 'team', 'actual']
+const SORT_KEYS: SortKey[] = ['projected', 'floor', 'ceiling', 'recent', 'name', 'team', 'actual']
 const DEFAULT_DIR: Record<SortKey, SortDir> = {
   projected: 'desc',
+  floor: 'desc',
+  ceiling: 'desc',
   recent: 'desc',
   name: 'asc',
   team: 'asc',
@@ -42,6 +46,7 @@ const loading = ref(true)
 const error = ref('')
 const position = ref(queryValue('pos').toUpperCase() || 'ALL')
 const search = ref(queryValue('q'))
+const onlyRoster = ref(queryValue('roster') === '1')
 const hideOut = ref(true)
 const sortKey = ref<SortKey>(resolvedSort)
 const sortDir = ref<SortDir>(initialDir === 'asc' || initialDir === 'desc' ? initialDir : DEFAULT_DIR[resolvedSort])
@@ -50,6 +55,11 @@ const limit = ref(PAGE_SIZE)
 const filtersOpen = ref(false)
 
 const targetKey = computed(() => (summary.value?.season ? `${summary.value.season}-${summary.value.week}` : ''))
+
+const positionTabs = computed(() => {
+  const base = summary.value?.positions?.length ? summary.value.positions : ['QB', 'RB', 'WR', 'TE', 'DST']
+  return ['ALL', ...base.filter((p) => p !== 'DST'), 'FLEX', ...base.filter((p) => p === 'DST')]
+})
 
 const weekOptions = computed(() => {
   const seen = new Set<string>()
@@ -65,6 +75,7 @@ const current = computed(() => {
 })
 const isPastWeek = computed(() => !!targetKey.value && selectedWeek.value !== targetKey.value)
 const showActual = computed(() => rows.value.some((r) => r.actual !== null))
+const hasRanges = computed(() => rows.value.some((r) => r.floor != null && r.ceiling != null))
 // How many of this week's projections landed within 5 points of the real score.
 const weekHits = computed(() => hitRate(rows.value))
 // Weeks played before the site went live are graded against a backtest, not a projection shown at the time.
@@ -72,6 +83,8 @@ const isBacktestWeek = computed(() => rows.value.length > 0 && rows.value.every(
 
 const sorters: Record<SortKey, (a: PredictionRow, b: PredictionRow) => number> = {
   projected: (a, b) => a.projected - b.projected,
+  floor: (a, b) => (a.floor ?? -1) - (b.floor ?? -1),
+  ceiling: (a, b) => (a.ceiling ?? -1) - (b.ceiling ?? -1),
   recent: (a, b) => (a.recent_avg_ppr ?? -1) - (b.recent_avg_ppr ?? -1),
   name: (a, b) => a.name.localeCompare(b.name),
   team: (a, b) => a.team.localeCompare(b.team) || b.projected - a.projected,
@@ -111,7 +124,8 @@ const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
   return rows.value.filter(
     (r) =>
-      (position.value === 'ALL' || r.position === position.value) &&
+      matchesPosition(r.position, position.value) &&
+      (!onlyRoster.value || isOnRoster(r.player_id)) &&
       (!hideOut.value || r.injury_status !== 'Out') &&
       (!q ||
         r.name.toLowerCase().includes(q) ||
@@ -141,6 +155,29 @@ const remaining = computed(() => visible.value.length - shown.value.length)
 // Upcoming bye weeks for the rows on screen, keyed by player.
 const byes = computed(() => new Map(shown.value.map((r) => [r.player_id, byeFlag(r.bye_week, current.value.week)])))
 const maxProjection = computed(() => Math.max(1, ...rows.value.map((r) => r.projected)))
+const maxCeiling = computed(() => Math.max(1, ...rows.value.map((r) => r.ceiling ?? r.projected)))
+const spreads = computed(() => {
+  const map = new Map<
+    string,
+    {
+      floor: number
+      ceiling: number
+      info: ReturnType<typeof consistencyInfo>
+      bar: ReturnType<typeof rangeBar>
+    }
+  >()
+  for (const r of shown.value) {
+    if (r.floor != null && r.ceiling != null) {
+      map.set(r.player_id, {
+        floor: r.floor,
+        ceiling: r.ceiling,
+        info: consistencyInfo(r),
+        bar: rangeBar(r.floor, r.projected, r.ceiling, maxCeiling.value),
+      })
+    }
+  }
+  return map
+})
 
 async function loadRows() {
   if (!selectedWeek.value) return
@@ -163,25 +200,28 @@ loadSummary().then((s) => {
   const fromUrl = queryValue('week')
   const known = (s.weeks ?? []).some((w) => `${w.season}-${w.week}` === fromUrl)
   selectedWeek.value = known ? fromUrl : `${s.season}-${s.week}`
-  if (position.value !== 'ALL' && !(s.positions ?? []).includes(position.value)) position.value = 'ALL'
+  if (position.value !== 'ALL' && position.value !== 'FLEX' && !(s.positions ?? []).includes(position.value)) {
+    position.value = 'ALL'
+  }
 })
 
 watch([selectedWeek, scoring], loadRows)
 
 // Mirror the filters into the URL without adding history entries.
-watch([selectedWeek, position, search, sortKey, sortDir], () => {
+watch([selectedWeek, position, search, onlyRoster, sortKey, sortDir], () => {
   if (!selectedWeek.value) return
   const query: Record<string, string> = {}
   if (selectedWeek.value !== targetKey.value) query.week = selectedWeek.value
   if (position.value !== 'ALL') query.pos = position.value
   if (search.value.trim()) query.q = search.value.trim()
+  if (onlyRoster.value) query.roster = '1'
   if (sortKey.value !== 'projected') query.sort = sortKey.value
   if (sortDir.value !== DEFAULT_DIR[sortKey.value]) query.dir = sortDir.value
   router.replace({ query })
 })
 
 // Start from the top of the list whenever the filters change.
-watch([selectedWeek, position, search, sortKey, sortDir, hideOut, scoring], () => {
+watch([selectedWeek, position, search, onlyRoster, sortKey, sortDir, hideOut, scoring], () => {
   limit.value = PAGE_SIZE
 })
 watch(isPastWeek, (past) => {
@@ -190,10 +230,17 @@ watch(isPastWeek, (past) => {
     sortDir.value = 'desc'
   }
 })
+watch(hasRanges, (ok) => {
+  if (!ok && (sortKey.value === 'floor' || sortKey.value === 'ceiling')) {
+    sortKey.value = 'projected'
+    sortDir.value = 'desc'
+  }
+})
 
 function clearFilters() {
   search.value = ''
   position.value = 'ALL'
+  onlyRoster.value = false
 }
 
 function diffClass(row: PredictionRow) {
@@ -270,7 +317,7 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
         aria-label="Position"
       >
         <button
-          v-for="pos in ['ALL', ...(summary?.positions ?? [])]"
+          v-for="pos in positionTabs"
           :key="pos"
           type="button"
           role="tab"
@@ -282,8 +329,24 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
           {{ pos === 'ALL' ? 'All' : pos === 'DST' ? 'D/ST' : pos }}
         </button>
       </div>
+      <button
+        v-if="roster.length || onlyRoster"
+        id="rankings-my-team"
+        type="button"
+        class="pill inline-flex items-center gap-1.5"
+        :class="{ 'pill-on': onlyRoster }"
+        :aria-pressed="onlyRoster"
+        @click="onlyRoster = !onlyRoster"
+      >
+        <svg viewBox="0 0 24 24" class="size-3.5" fill="currentColor" aria-hidden="true">
+          <path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z" />
+        </svg>
+        My team
+        <span class="text-[11px] opacity-80 tabular-nums">({{ roster.length }})</span>
+      </button>
       <div class="contents max-tab:order-first max-tab:flex max-tab:basis-full max-tab:items-center max-tab:gap-2">
         <input
+          id="rankings-search"
           v-model="search"
           class="control control-search max-w-[300px] min-w-[170px] flex-1 max-tab:max-w-none max-tab:min-w-0"
           type="search"
@@ -291,6 +354,7 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
           aria-label="Search"
         />
         <button
+          id="rankings-filters-toggle"
           type="button"
           class="hidden h-9 shrink-0 items-center gap-1.5 rounded-control border px-3 text-[13px] font-bold transition-colors max-tab:inline-flex"
           :class="
@@ -331,12 +395,15 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
         "
       >
         <select
+          id="rankings-sort"
           :value="sortKey"
           class="control control-select max-tab:flex-1"
           aria-label="Sort by"
           @change="onSortSelect"
         >
           <option value="projected">Sort: Projection</option>
+          <option v-if="hasRanges" value="ceiling">Sort: Highest ceiling</option>
+          <option v-if="hasRanges" value="floor">Sort: Safest floor</option>
           <option value="recent">Sort: Last 3 games</option>
           <option value="name">Sort: Name</option>
           <option value="team">Sort: Team</option>
@@ -344,6 +411,7 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
         </select>
         <select
           v-if="weekOptions.length > 1"
+          id="rankings-week"
           v-model="selectedWeek"
           class="control control-select max-tab:flex-1"
           aria-label="Week"
@@ -351,9 +419,10 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
           <option v-for="w in weekOptions" :key="w.value" :value="w.value">{{ w.label }}</option>
         </select>
         <label
+          for="rankings-hide-out"
           class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[14px] font-medium text-muted select-none hover:text-fg"
         >
-          <input v-model="hideOut" type="checkbox" class="m-0 size-4 cursor-pointer accent-accent" /> Hide players ruled
+          <input id="rankings-hide-out" v-model="hideOut" type="checkbox" class="m-0 size-4 cursor-pointer accent-accent" /> Hide players ruled
           out
         </label>
         <span
@@ -387,12 +456,12 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
       </div>
       <StateMessage
         v-else-if="!visible.length"
-        :icon="rows.length ? '🔍' : '🏈'"
+        :icon="rows.length ? 'search' : 'football'"
         :title="rows.length ? 'No players match those filters' : 'No projections yet'"
       >
         <span>{{ rows.length ? 'Try another position or clear the search.' : 'The first data refresh may still be running.' }}</span>
         <button
-          v-if="rows.length && (search || position !== 'ALL')"
+          v-if="rows.length && (search || position !== 'ALL' || onlyRoster)"
           type="button"
           class="pill mt-2.5"
           @click="clearFilters"
@@ -446,6 +515,24 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
                   <span class="hidden max-tab:inline" title="Projected">Proj</span>
                 </button>
               </th>
+              <th
+                v-if="hasRanges"
+                class="text-right max-tab:hidden"
+                :aria-sort="ariaSort('ceiling')"
+                title="10th to 90th percentile outcome"
+              >
+                <button
+                  type="button"
+                  class="ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg"
+                  :class="sortKey === 'ceiling' || sortKey === 'floor' ? 'text-fg' : ''"
+                  @click="toggleSort('ceiling')"
+                >
+                  <span v-if="sortKey === 'ceiling' || sortKey === 'floor'" class="text-accent" aria-hidden="true">{{
+                    sortDir === 'asc' ? '↑' : '↓'
+                  }}</span>
+                  Range
+                </button>
+              </th>
               <th v-if="showActual" class="text-right" :aria-sort="ariaSort('actual')">
                 <button
                   type="button"
@@ -462,6 +549,7 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
               <th v-if="showActual" class="text-center max-tab:hidden" title="Within 5 points of the projection">
                 Accurate
               </th>
+              <th class="w-[72px] text-right max-tab:w-[62px]"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -530,6 +618,43 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
                   class="mt-1.5 ml-auto h-1 rounded-xs bg-bar [--bar-max:72px] max-tab:[--bar-max:44px]"
                   :style="{ width: `calc(var(--bar-max) * ${row.projected / maxProjection})` }"
                 />
+                <div
+                  v-if="row.floor != null && row.ceiling != null"
+                  class="mt-1 hidden text-[11px] font-semibold text-muted tabular-nums max-tab:block"
+                >
+                  {{ points(row.floor) }}–{{ points(row.ceiling) }}
+                </div>
+              </td>
+              <td v-if="hasRanges" class="text-right max-tab:hidden" :class="{ 'opacity-45': row.injury_status === 'Out' }">
+                <template v-if="row.floor != null && row.ceiling != null">
+                  <div class="text-[13px] font-semibold tabular-nums">
+                    {{ points(row.floor) }}–{{ points(row.ceiling) }}
+                  </div>
+                  <div
+                    class="relative mt-1.5 ml-auto h-1.5 w-[84px] rounded-full bg-surface-3"
+                    :title="spreads.get(row.player_id)?.info?.blurb"
+                  >
+                    <div
+                      class="absolute inset-y-0 rounded-full bg-bar"
+                      :style="{
+                        left: `${spreads.get(row.player_id)?.bar.left ?? 0}%`,
+                        width: `${spreads.get(row.player_id)?.bar.width ?? 0}%`,
+                      }"
+                    />
+                    <div
+                      class="absolute -inset-y-0.5 w-[2px] -translate-x-1/2 rounded-full bg-fg"
+                      :style="{ left: `${spreads.get(row.player_id)?.bar.marker ?? 0}%` }"
+                    />
+                  </div>
+                  <div
+                    v-if="spreads.get(row.player_id)?.info"
+                    class="mt-1 text-[10.5px] font-bold text-muted"
+                    :title="spreads.get(row.player_id)?.info?.blurb"
+                  >
+                    {{ spreads.get(row.player_id)?.info?.label }}
+                  </div>
+                </template>
+                <span v-else class="text-muted">–</span>
               </td>
               <td v-if="showActual" class="text-right">
                 <span v-if="row.actual !== null" class="inline-flex items-center justify-end gap-1.5">
@@ -539,6 +664,62 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
               </td>
               <td v-if="showActual" class="text-center max-tab:hidden">
                 <GradeMark :projected="row.projected" :actual="row.actual" class="align-middle" />
+              </td>
+              <td class="text-right">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    :class="
+                      isOnRoster(row.player_id)
+                        ? 'border-accent/40 bg-accent-soft text-accent'
+                        : 'border-line bg-surface-2 text-muted hover:text-fg'
+                    "
+                    :aria-pressed="isOnRoster(row.player_id)"
+                    :aria-label="isOnRoster(row.player_id) ? `Remove ${row.name} from my team` : `Add ${row.name} to my team`"
+                    :title="isOnRoster(row.player_id) ? 'On my team' : 'Add to my team'"
+                    @click="toggleRoster(row.player_id)"
+                  >
+                    <svg class="size-3.5" viewBox="0 0 24 24" :fill="isOnRoster(row.player_id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.4 6.6 20.3l1-6.1L3.2 9.9l6.1-.9L12 3.5z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    :class="
+                      isComparing(row.player_id)
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-line bg-surface-2 text-muted hover:text-fg'
+                    "
+                    :aria-pressed="isComparing(row.player_id)"
+                    :disabled="!isComparing(row.player_id) && compareList.length >= MAX_PICKS"
+                    :aria-label="isComparing(row.player_id) ? `Remove ${row.name} from Start/Sit compare` : `Add ${row.name} to Start/Sit compare`"
+                    :title="
+                      isComparing(row.player_id)
+                        ? 'In Start/Sit compare tray'
+                        : compareList.length >= MAX_PICKS
+                          ? `Max ${MAX_PICKS} players in compare`
+                          : 'Add to Start/Sit compare'
+                    "
+                    @click="
+                      toggleCompare({
+                        player_id: row.player_id,
+                        name: row.name,
+                        team: row.team,
+                        position: row.position,
+                        headshot_url: row.headshot_url,
+                      })
+                    "
+                  >
+                    <svg v-if="isComparing(row.player_id)" class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                    <svg v-else class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>

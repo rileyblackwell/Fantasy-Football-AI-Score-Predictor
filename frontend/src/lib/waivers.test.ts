@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterWaivers, isLikelyStarter, pct, pctChange, whyFlagged, type WaiverRow } from './waivers'
+import { filterWaivers, isLikelyStarter, pct, pctChange, sortWaivers, whyFlagged, type WaiverRow } from './waivers'
 
 function row(id: string, extra: Partial<WaiverRow> = {}): WaiverRow {
   return {
@@ -50,22 +50,70 @@ describe('filterWaivers', () => {
   const rows = [
     row('starter', { position_rank: 5 }),
     row('out', { injury_status: 'Out' }),
-    row('rb', { position: 'RB' }),
-    row('wr'),
+    row('qb', { position: 'QB', team: 'BUF', name: 'Backup QB' }),
+    row('rb', { position: 'RB', team: 'KC', name: 'Rising RB' }),
+    row('wr', { name: 'Rising WR' }),
   ]
 
   it('hides starters and players ruled out', () => {
     const ids = filterWaivers(rows, { position: 'ALL', hideStarters: true, hideOut: true }).map((r) => r.player_id)
-    expect(ids).toEqual(['rb', 'wr'])
+    expect(ids).toEqual(['qb', 'rb', 'wr'])
   })
 
   it('keeps everyone when the toggles are off', () => {
-    expect(filterWaivers(rows, { position: 'ALL', hideStarters: false, hideOut: false })).toHaveLength(4)
+    expect(filterWaivers(rows, { position: 'ALL', hideStarters: false, hideOut: false })).toHaveLength(5)
   })
 
-  it('filters by position', () => {
+  it('filters by position and FLEX', () => {
     const ids = filterWaivers(rows, { position: 'RB', hideStarters: true, hideOut: true }).map((r) => r.player_id)
     expect(ids).toEqual(['rb'])
+    const flexIds = filterWaivers(rows, { position: 'FLEX', hideStarters: true, hideOut: true }).map((r) => r.player_id)
+    expect(flexIds).toEqual(['rb', 'wr'])
+  })
+
+  it('filters by player name, team abbr, and team nickname', () => {
+    const byName = filterWaivers(rows, { position: 'ALL', hideStarters: true, hideOut: true, search: 'rising rb' })
+    expect(byName.map((r) => r.player_id)).toEqual(['rb'])
+    const byTeam = filterWaivers(rows, { position: 'ALL', hideStarters: true, hideOut: true, search: 'buf' })
+    expect(byTeam.map((r) => r.player_id)).toEqual(['qb'])
+    const byNickname = filterWaivers(rows, {
+      position: 'ALL',
+      hideStarters: true,
+      hideOut: true,
+      search: 'chiefs',
+      teamNickname: (abbr) => (abbr === 'KC' ? 'Chiefs' : undefined),
+    })
+    expect(byNickname.map((r) => r.player_id)).toEqual(['rb'])
+  })
+})
+
+describe('sortWaivers', () => {
+  const a = row('a', {
+    trend_score: 0.8,
+    projected: 8.5,
+    snap_share: { recent: 0.7, prior: 0.5, change: 0.2 },
+    target_share: { recent: 0.15, prior: 0.1, change: 0.05 },
+  })
+  const b = row('b', {
+    trend_score: 0.5,
+    projected: 12.1,
+    snap_share: { recent: 0.8, prior: 0.3, change: 0.5 },
+    target_share: { recent: 0.2, prior: 0.1, change: 0.1 },
+  })
+  const c = row('c', {
+    trend_score: 0.6,
+    projected: null,
+    snap_share: { recent: 0.5, prior: 0.4, change: 0.1 },
+    target_share: { recent: 0.28, prior: 0.08, change: 0.2 },
+  })
+
+  it('sorts without mutating the input array', () => {
+    const input = [b, c, a]
+    expect(sortWaivers(input, 'trend').map((r) => r.player_id)).toEqual(['a', 'c', 'b'])
+    expect(sortWaivers(input, 'snaps').map((r) => r.player_id)).toEqual(['b', 'a', 'c'])
+    expect(sortWaivers(input, 'targets').map((r) => r.player_id)).toEqual(['c', 'b', 'a'])
+    expect(sortWaivers(input, 'projected').map((r) => r.player_id)).toEqual(['b', 'a', 'c'])
+    expect(input.map((r) => r.player_id)).toEqual(['b', 'c', 'a'])
   })
 })
 

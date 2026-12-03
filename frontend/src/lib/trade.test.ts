@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { basisNote, judgeTrade, MAX_PER_SIDE, parseSide, type RosPlayer, searchPool, weekByWeek } from './trade'
+import {
+  basisNote,
+  filterPlayersToWeeks,
+  isPlayoffWeek,
+  judgeTrade,
+  MAX_PER_SIDE,
+  parseSide,
+  type RosPlayer,
+  sampleTrades,
+  searchPool,
+  weekByWeek,
+} from './trade'
 
 function player(id: string, name: string, total: number, extra: Partial<RosPlayer> = {}): RosPlayer {
   return {
@@ -95,5 +106,45 @@ describe('basisNote', () => {
     expect(basisNote(player('a', 'A', 0, { basis: 'inactive', roster_status: 'RES' }))).toMatch(/injured reserve/)
     expect(basisNote(player('a', 'A', 1, { injury_status: 'Out', basis: 'season_avg' }))).toMatch(/season average/)
     expect(basisNote(player('a', 'A', 1, { basis: 'recent_projection' }))).toMatch(/No game this week/)
+  })
+})
+
+describe('playoff helpers & sampleTrades', () => {
+  it('identifies fantasy playoff weeks 15-17', () => {
+    expect(isPlayoffWeek(14)).toBe(false)
+    expect(isPlayoffWeek(15)).toBe(true)
+    expect(isPlayoffWeek(16)).toBe(true)
+    expect(isPlayoffWeek(17)).toBe(true)
+    expect(isPlayoffWeek(18)).toBe(false)
+  })
+
+  it('filters players to a week range without mutating inputs', () => {
+    const orig = player('a', 'A', 50, {
+      games: [
+        { week: 14, opponent: 'NE', is_home: true, points: 20 },
+        { week: 15, opponent: 'GB', is_home: false, points: 14 },
+        { week: 16, opponent: 'CHI', is_home: true, points: 16 },
+      ],
+    })
+    const filtered = filterPlayersToWeeks([orig], 15, 17)
+    expect(filtered[0].total).toBe(30)
+    expect(filtered[0].games_left).toBe(2)
+    expect(filtered[0].per_game).toBe(15)
+    expect(orig.total).toBe(50)
+  })
+
+  it('builds balanced 1-for-1 and 2-for-1 example trades', () => {
+    const pool = [
+      player('rb1', 'Bijan Robinson', 150, { position: 'RB' }),
+      player('wr1', 'JaMarr Chase', 148, { position: 'WR' }),
+      player('wr2', 'CeeDee Lamb', 140, { position: 'WR' }),
+      player('rb2', 'James Cook', 72, { position: 'RB' }),
+      player('te1', 'Brock Bowers', 69, { position: 'TE' }),
+    ]
+    const samples = sampleTrades(pool)
+    expect(samples).toHaveLength(2)
+    expect(samples[0]).toMatchObject({ give: ['rb1'], get: ['wr1'] })
+    expect(samples[1].give).toHaveLength(2)
+    expect(samples[1].get).toEqual(['wr2'])
   })
 })

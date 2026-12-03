@@ -80,6 +80,9 @@ export interface PlayerWeek {
   is_home: boolean | null
   actual: number | null
   projected: number | null
+  floor?: number | null
+  ceiling?: number | null
+  consistency?: 'steady' | 'swingy' | 'boom_bust' | null
   is_backtest: boolean | null
   injury_status: string | null
   line: null | { pass: string; rush: string; rec: string; dst: string }

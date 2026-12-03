@@ -7,7 +7,9 @@
  */
 :root {
   --bg: #f3f5f2;
-  --bg-glow: radial-gradient(1200px 400px at 50% -120px, rgb(22 163 74 / 14%), transparent 70%);
+  --bg-glow:
+    radial-gradient(1100px 440px at 50% -120px, rgb(22 163 74 / 13%), transparent 70%),
+    radial-gradient(900px 500px at 90% 100%, rgb(20 83 45 / 5%), transparent 65%);
   --surface: #ffffff;
   --surface-2: #f6f8f5;
   --surface-3: #e9ede7;
@@ -30,20 +32,23 @@
   --doubtful-soft: #fdf0e2;
   --q: #8a6d00;
   --q-soft: #fbf5d9;
-  --pos-qb: #e11d48;
-  --pos-rb: #059669;
-  --pos-wr: #2563eb;
-  --pos-te: #d97706;
-  --pos-dst: #7c3aed;
-  --shadow: 0 1px 2px rgb(15 26 19 / 6%), 0 4px 16px rgb(15 26 19 / 6%);
-  --shadow-hover: 0 2px 4px rgb(15 26 19 / 6%), 0 12px 28px rgb(15 26 19 / 10%);
+  --pos-qb: #be123c;
+  --pos-rb: #047857;
+  --pos-wr: #1d4ed8;
+  --pos-te: #b45309;
+  --pos-dst: #0e7490;
+  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 85%);
+  --shadow: var(--surface-highlight), 0 1px 2px rgb(15 26 19 / 5%), 0 6px 20px rgb(15 26 19 / 6%);
+  --shadow-hover: var(--surface-highlight), 0 4px 10px rgb(15 26 19 / 6%), 0 16px 36px rgb(15 26 19 / 10%);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #070d0a;
-    --bg-glow: radial-gradient(1200px 420px at 50% -140px, rgb(34 197 94 / 18%), transparent 70%);
+    --bg-glow:
+      radial-gradient(1100px 440px at 50% -140px, rgb(34 197 94 / 16%), transparent 70%),
+      radial-gradient(850px 480px at 85% 95%, rgb(16 185 129 / 6%), transparent 65%);
     --surface: #0f1813;
     --surface-2: #131f18;
     --surface-3: #1b2a21;
@@ -69,16 +74,19 @@
     --pos-rb: #34d399;
     --pos-wr: #60a5fa;
     --pos-te: #fbbf24;
-    --pos-dst: #a78bfa;
-    --shadow: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 8px 24px rgb(0 0 0 / 35%);
-    --shadow-hover: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 14px 32px rgb(0 0 0 / 45%);
+    --pos-dst: #22d3ee;
+    --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
+    --shadow: var(--surface-highlight), 0 8px 24px rgb(0 0 0 / 38%);
+    --shadow-hover: inset 0 1px 0 rgb(255 255 255 / 8%), 0 16px 36px rgb(0 0 0 / 50%);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
   --bg: #070d0a;
-  --bg-glow: radial-gradient(1200px 420px at 50% -140px, rgb(34 197 94 / 18%), transparent 70%);
+  --bg-glow:
+    radial-gradient(1100px 440px at 50% -140px, rgb(34 197 94 / 16%), transparent 70%),
+    radial-gradient(850px 480px at 85% 95%, rgb(16 185 129 / 6%), transparent 65%);
   --surface: #0f1813;
   --surface-2: #131f18;
   --surface-3: #1b2a21;
@@ -104,9 +112,10 @@
   --pos-rb: #34d399;
   --pos-wr: #60a5fa;
   --pos-te: #fbbf24;
-  --pos-dst: #a78bfa;
-  --shadow: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 8px 24px rgb(0 0 0 / 35%);
-  --shadow-hover: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 14px 32px rgb(0 0 0 / 45%);
+  --pos-dst: #22d3ee;
+  --surface-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
+  --shadow: var(--surface-highlight), 0 8px 24px rgb(0 0 0 / 38%);
+  --shadow-hover: inset 0 1px 0 rgb(255 255 255 / 8%), 0 16px 36px rgb(0 0 0 / 50%);
   color-scheme: dark;
 }
 
@@ -173,6 +182,7 @@
     @apply min-h-screen bg-bg font-sans text-[15px] leading-normal text-fg antialiased;
     background-image: var(--bg-glow);
     background-repeat: no-repeat;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     text-rendering: optimizeLegibility;
   }
 
@@ -214,6 +224,44 @@
  */
 @utility card {
   @apply rounded-card border border-line bg-surface shadow-card;
+}
+
+@utility card-interactive {
+  @apply transition-[transform,box-shadow,border-color] duration-200 ease-snap hover:-translate-y-0.5 hover:shadow-card-hover;
+}
+
+@utility hero-surface {
+  @apply relative overflow-hidden rounded-hero text-hero-fg;
+  background-image: linear-gradient(125deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), var(--shadow);
+
+  &::before {
+    @apply pointer-events-none absolute inset-0 opacity-[0.045];
+    content: '';
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  &::after {
+    @apply pointer-events-none absolute -right-[60px] -bottom-[120px] size-[360px] rounded-full;
+    content: '';
+    background: radial-gradient(circle, rgb(163 230 53 / 22%), transparent 65%);
+  }
+}
+
+@utility verdict-card {
+  @apply rounded-card border border-line bg-surface;
+  box-shadow: inset 4px 0 0 var(--accent), var(--shadow);
+  background-image: linear-gradient(95deg, color-mix(in srgb, var(--accent-soft) 45%, var(--surface)) 0%, var(--surface) 44%);
+}
+
+@utility verdict-good {
+  box-shadow: inset 4px 0 0 var(--good), var(--shadow);
+  background-image: linear-gradient(95deg, color-mix(in srgb, var(--good) 9%, var(--surface)) 0%, var(--surface) 46%);
+}
+
+@utility verdict-bad {
+  box-shadow: inset 4px 0 0 var(--bad), var(--shadow);
+  background-image: linear-gradient(95deg, color-mix(in srgb, var(--bad) 9%, var(--surface)) 0%, var(--surface) 46%);
 }
 
 @utility bg-bar {
@@ -264,7 +312,7 @@
 }
 
 @utility pill {
-  @apply h-9 shrink-0 rounded-full border border-line bg-surface px-[15px] text-[13px] font-bold text-muted transition-colors duration-150;
+  @apply h-9 shrink-0 rounded-full border border-line bg-surface px-[15px] text-[13px] font-bold text-muted transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98];
 
   &:hover:not(.pill-on) {
     @apply text-fg;
@@ -274,6 +322,10 @@
 
 @utility pill-on {
   @apply border-fg bg-fg text-bg;
+}
+
+@utility icon-btn {
+  @apply grid size-7 place-items-center rounded-md border text-[13px] font-bold transition-[color,background-color,border-color,transform] duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35;
 }
 
 /*
@@ -347,4 +399,57 @@
 
 @utility inj-questionable {
   @apply bg-q-soft text-q;
+}
+
+/* Smooth page, modal, and floating-tray transitions (disabled under prefers-reduced-motion above). */
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity 140ms var(--ease-snap),
+    transform 140ms var(--ease-snap);
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity 160ms var(--ease-snap);
+}
+
+.modal-enter-active .modal-panel,
+.modal-leave-active .modal-panel {
+  transition:
+    opacity 160ms var(--ease-snap),
+    transform 160ms var(--ease-snap);
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-from .modal-panel,
+.modal-leave-to .modal-panel {
+  opacity: 0;
+  transform: scale(0.97) translateY(-4px);
+}
+
+.tray-enter-active,
+.tray-leave-active {
+  transition:
+    opacity 180ms var(--ease-snap),
+    transform 180ms var(--ease-snap);
+}
+
+.tray-enter-from,
+.tray-leave-to {
+  opacity: 0;
+  transform: translateY(14px);
 }
