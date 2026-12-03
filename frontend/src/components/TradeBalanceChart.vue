@@ -102,7 +102,7 @@ const swatch = 'mr-[5px] inline-block size-3 rounded-[3px] align-[-1px]'
           :width="playoffSpan.width"
           :height="plotH"
           rx="8"
-          class="fill-accent/8"
+          class="fill-accent [fill-opacity:0.08]"
         />
         <text
           :x="playoffSpan.center"
@@ -120,7 +120,7 @@ const swatch = 'mr-[5px] inline-block size-3 rounded-[3px] align-[-1px]'
           :x2="W - PAD.right"
           :y1="y(t)"
           :y2="y(t)"
-          :class="t === 0 ? 'stroke-muted/55' : 'stroke-line'"
+          :class="t === 0 ? 'stroke-muted [stroke-opacity:0.55]' : 'stroke-line'"
           :stroke-width="t === 0 ? 1.5 : 1"
         />
         <text :x="PAD.left - 8" :y="y(t) + 4" class="fill-muted font-sans text-[10.5px] tabular-nums" text-anchor="end">
@@ -136,7 +136,7 @@ const swatch = 'mr-[5px] inline-block size-3 rounded-[3px] align-[-1px]'
           :width="slot"
           :height="plotH"
           rx="6"
-          class="fill-fg/6"
+          class="fill-fg [fill-opacity:0.06]"
         />
         <rect
           :x="x(i) - barW / 2"
@@ -148,10 +148,10 @@ const swatch = 'mr-[5px] inline-block size-3 rounded-[3px] align-[-1px]'
           :class="[
             hoveredIdx !== null && hoveredIdx !== i ? 'opacity-45' : 'opacity-100',
             w.get - w.give > 0.05
-              ? 'fill-good/85'
+              ? 'fill-good [fill-opacity:0.85]'
               : w.get - w.give < -0.05
-                ? 'fill-bad/80'
-                : 'fill-muted/35',
+                ? 'fill-bad [fill-opacity:0.8]'
+                : 'fill-muted [fill-opacity:0.35]',
           ]"
         />
         <text

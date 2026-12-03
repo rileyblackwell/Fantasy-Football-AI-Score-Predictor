@@ -78,7 +78,7 @@ loadSummary()
         <button
           id="header-quick-jump"
           type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface-2 px-2.5 text-[13px] font-semibold text-muted transition duration-150 hover:border-fg/25 hover:text-fg active:scale-[0.98]"
+          class="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface-2 px-2.5 text-[13px] font-semibold text-muted transition-[color,border-color,transform] duration-150 hover:border-fg/25 hover:text-fg active:scale-[0.98]"
           aria-label="Quick jump to a player or page"
           title="Quick jump (⌘K or /)"
           @click="quickJumpOpen = true"
@@ -102,7 +102,7 @@ loadSummary()
         <button
           id="header-theme-toggle"
           type="button"
-          class="grid size-9 place-items-center rounded-control border border-line bg-surface-2 text-muted transition duration-150 hover:border-fg/25 hover:text-fg active:scale-95"
+          class="grid size-9 place-items-center rounded-control border border-line bg-surface-2 text-muted transition-[color,border-color,transform] duration-150 hover:border-fg/25 hover:text-fg active:scale-95"
           :aria-label="themeLabel"
           :title="themeLabel"
           @click="cycleTheme"
@@ -169,7 +169,7 @@ loadSummary()
             class="rounded-[7px] px-3 py-[5px] text-[13px] font-bold transition-[color,background-color,box-shadow] duration-150 max-tab:px-2"
             :class="
               scoring === value
-                ? 'bg-accent text-on-accent shadow-xs shadow-accent/40'
+                ? 'bg-accent text-on-accent shadow-[0_1px_3px_color-mix(in_srgb,var(--accent)_40%,transparent)]'
                 : 'text-muted hover:text-fg'
             "
             @click="scoring = value"
@@ -187,13 +187,7 @@ loadSummary()
     :class="compareList.length && route.name !== 'start-sit' ? 'pb-24 max-tab:pb-24' : ''"
   >
     <RouterView v-slot="{ Component }">
-      <Transition
-        mode="out-in"
-        enter-active-class="transition-[opacity,translate] duration-[140ms] ease-snap"
-        enter-from-class="opacity-0 translate-y-[5px]"
-        leave-active-class="transition-opacity duration-[140ms] ease-snap"
-        leave-to-class="opacity-0"
-      >
+      <Transition name="page" mode="out-in">
         <component :is="Component" />
       </Transition>
     </RouterView>
