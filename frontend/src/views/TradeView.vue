@@ -309,10 +309,11 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
         class="mb-4 px-6 py-5 max-tab:px-4 max-tab:py-4"
         :class="
           ready
-            ? [
-                'verdict-card',
-                verdict.outcome === 'gain' ? 'verdict-good' : verdict.outcome === 'lose' ? 'verdict-bad' : '',
-              ]
+            ? verdict.outcome === 'gain'
+              ? 'rounded-card border border-line bg-surface bg-linear-to-r from-good/10 via-surface via-46% to-surface shadow-[inset_4px_0_0_var(--good),var(--shadow)]'
+              : verdict.outcome === 'lose'
+                ? 'rounded-card border border-line bg-surface bg-linear-to-r from-bad/10 via-surface via-46% to-surface shadow-[inset_4px_0_0_var(--bad),var(--shadow)]'
+                : 'verdict-card'
             : 'card'
         "
         aria-live="polite"
@@ -354,7 +355,7 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
               v-for="ex in examples"
               :key="ex.label"
               type="button"
-              class="rounded-full border border-line bg-surface-2 px-3 py-1 text-[12.5px] font-semibold text-fg transition-[color,border-color,transform] duration-150 hover:border-accent/50 hover:text-accent active:scale-[0.98]"
+              class="rounded-full border border-line bg-surface-2 px-3 py-1 text-[12.5px] font-semibold text-fg transition duration-150 hover:border-accent/50 hover:text-accent active:scale-[0.98]"
               @click="(give = ex.give), (get = ex.get)"
             >
               {{ ex.label }}

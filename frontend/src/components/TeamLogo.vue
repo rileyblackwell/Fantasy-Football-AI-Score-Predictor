@@ -22,8 +22,8 @@ const info = computed(() => team(props.abbr))
   />
   <span
     v-else
-    class="inline-grid shrink-0 place-items-center rounded-full align-middle text-[8px] font-extrabold tracking-[-0.02em] text-white"
-    :style="{ width: `${size}px`, height: `${size}px`, background: info?.color || 'var(--surface-3)' }"
+    class="inline-grid shrink-0 place-items-center rounded-full bg-(--team-bg) align-middle text-[8px] font-extrabold tracking-[-0.02em] text-white"
+    :style="{ width: `${size}px`, height: `${size}px`, '--team-bg': info?.color || 'var(--surface-3)' }"
     :title="info?.name ?? abbr"
     >{{ abbr }}</span
   >

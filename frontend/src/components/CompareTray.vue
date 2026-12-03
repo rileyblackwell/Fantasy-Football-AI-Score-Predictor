@@ -18,7 +18,12 @@ function shortName(name: string): string {
 </script>
 
 <template>
-  <Transition name="tray">
+  <Transition
+    enter-active-class="transition-[opacity,translate] duration-[180ms] ease-snap"
+    enter-from-class="opacity-0 translate-y-3.5"
+    leave-active-class="transition-[opacity,translate] duration-[180ms] ease-snap"
+    leave-to-class="opacity-0 translate-y-3.5"
+  >
     <div
       v-if="visible"
       class="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 max-tab:bottom-3 max-tab:px-3"
@@ -58,7 +63,7 @@ function shortName(name: string): string {
           <RouterLink
             id="compare-tray-open"
             :to="compareTo"
-            class="inline-flex items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-bold text-on-accent no-underline shadow-[0_1px_4px_color-mix(in_srgb,var(--accent)_40%,transparent)] transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98]"
+            class="inline-flex items-center gap-1 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-bold text-on-accent no-underline shadow-sm shadow-accent/40 transition duration-150 hover:opacity-90 active:scale-[0.98]"
           >
             {{
               compareList.length === 1

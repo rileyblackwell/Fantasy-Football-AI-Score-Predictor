@@ -114,7 +114,7 @@ const popoverLeft = computed(() => {
           :x2="W - PAD.right"
           :y1="y(t)"
           :y2="y(t)"
-          :class="t === 0 ? 'stroke-muted [stroke-opacity:0.5]' : 'stroke-line'"
+          :class="t === 0 ? 'stroke-muted/50' : 'stroke-line'"
           stroke-width="1"
         />
         <text :x="PAD.left - 8" :y="y(t) + 4" class="fill-muted font-sans text-[11px]" text-anchor="end">{{ t }}</text>
@@ -127,7 +127,7 @@ const popoverLeft = computed(() => {
           :width="slot"
           :height="H - PAD.top - PAD.bottom"
           rx="6"
-          class="fill-fg [fill-opacity:0.06]"
+          class="fill-fg/6"
         />
         <g
           class="transition-opacity duration-150"
@@ -140,7 +140,7 @@ const popoverLeft = computed(() => {
             :y="Math.min(y(w.actual), y(0))"
             :height="Math.max(1, Math.abs(y(0) - y(w.actual)))"
             rx="4"
-            :class="w.projected !== null && w.actual >= w.projected ? 'fill-accent [fill-opacity:0.85]' : 'fill-muted [fill-opacity:0.45]'"
+            :class="w.projected !== null && w.actual >= w.projected ? 'fill-accent/85' : 'fill-muted/45'"
           />
           <rect
             v-if="w.projected !== null && w.actual === null"
@@ -157,7 +157,7 @@ const popoverLeft = computed(() => {
               :x2="x(i)"
               :y1="y(w.ceiling)"
               :y2="y(w.floor)"
-              class="stroke-accent [stroke-opacity:0.7] stroke-[2]"
+              class="stroke-accent/70 stroke-[2]"
             />
             <line
               :x1="x(i) - 5"
