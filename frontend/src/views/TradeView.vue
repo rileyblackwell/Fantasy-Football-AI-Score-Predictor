@@ -171,8 +171,23 @@ const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
         <span>{{ error }}</span>
       </StateMessage>
     </div>
-    <div v-else-if="loading && !pool.length" class="card">
-      <StateMessage kind="loading">Loading rest-of-season projections…</StateMessage>
+    <div v-else-if="loading && !pool.length" class="space-y-4" aria-busy="true" aria-label="Loading rest-of-season projections">
+      <div class="card grid gap-2.5 px-6 py-5 max-tab:px-4 max-tab:py-4">
+        <span class="skeleton h-3 w-28" />
+        <span class="skeleton h-9 w-48" />
+        <span class="skeleton h-3.5 w-72 max-w-full" />
+      </div>
+      <div class="grid grid-cols-2 gap-4 max-tab:grid-cols-1">
+        <div v-for="n in 2" :key="n" class="card">
+          <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+            <span class="skeleton h-5 w-24" />
+            <span class="skeleton h-5 w-16" />
+          </div>
+          <div class="px-5 py-4">
+            <span class="skeleton h-9 w-full rounded-control!" />
+          </div>
+        </div>
+      </div>
     </div>
     <div v-else-if="!meta?.from_week" class="card">
       <StateMessage kind="empty" title="No games left">

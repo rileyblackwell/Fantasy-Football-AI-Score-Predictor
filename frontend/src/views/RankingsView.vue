@@ -14,18 +14,28 @@ import StateMessage from '../components/StateMessage.vue'
 import GradeMark from '../components/GradeMark.vue'
 
 type SortKey = 'projected' | 'recent' | 'name' | 'team' | 'actual'
+type SortDir = 'asc' | 'desc'
 const SORT_KEYS: SortKey[] = ['projected', 'recent', 'name', 'team', 'actual']
+const DEFAULT_DIR: Record<SortKey, SortDir> = {
+  projected: 'desc',
+  recent: 'desc',
+  name: 'asc',
+  team: 'asc',
+  actual: 'desc',
+}
 const PAGE_SIZE = 50
 
 const route = useRoute()
 const router = useRouter()
 
-// Filters start from the URL (?week=2026-9&pos=WR&q=chase&sort=name) so refresh and Back keep them.
+// Filters start from the URL (?week=2026-9&pos=WR&q=chase&sort=name&dir=desc) so refresh and Back keep them.
 function queryValue(key: string): string {
   const value = route.query[key]
   return typeof value === 'string' ? value : ''
 }
 const initialSort = queryValue('sort') as SortKey
+const resolvedSort: SortKey = SORT_KEYS.includes(initialSort) ? initialSort : 'projected'
+const initialDir = queryValue('dir')
 
 const rows = ref<PredictionRow[]>([])
 const loading = ref(true)
@@ -33,9 +43,11 @@ const error = ref('')
 const position = ref(queryValue('pos').toUpperCase() || 'ALL')
 const search = ref(queryValue('q'))
 const hideOut = ref(true)
-const sortKey = ref<SortKey>(SORT_KEYS.includes(initialSort) ? initialSort : 'projected')
+const sortKey = ref<SortKey>(resolvedSort)
+const sortDir = ref<SortDir>(initialDir === 'asc' || initialDir === 'desc' ? initialDir : DEFAULT_DIR[resolvedSort])
 const selectedWeek = ref('')
 const limit = ref(PAGE_SIZE)
+const filtersOpen = ref(false)
 
 const targetKey = computed(() => (summary.value?.season ? `${summary.value.season}-${summary.value.week}` : ''))
 
@@ -59,12 +71,41 @@ const weekHits = computed(() => hitRate(rows.value))
 const isBacktestWeek = computed(() => rows.value.length > 0 && rows.value.every((r) => r.is_backtest))
 
 const sorters: Record<SortKey, (a: PredictionRow, b: PredictionRow) => number> = {
-  projected: (a, b) => b.projected - a.projected,
-  recent: (a, b) => (b.recent_avg_ppr ?? -1) - (a.recent_avg_ppr ?? -1),
+  projected: (a, b) => a.projected - b.projected,
+  recent: (a, b) => (a.recent_avg_ppr ?? -1) - (b.recent_avg_ppr ?? -1),
   name: (a, b) => a.name.localeCompare(b.name),
   team: (a, b) => a.team.localeCompare(b.team) || b.projected - a.projected,
-  actual: (a, b) => (b.actual ?? -99) - (a.actual ?? -99),
+  actual: (a, b) => (a.actual ?? -99) - (b.actual ?? -99),
 }
+
+function toggleSort(key: SortKey) {
+  if (sortKey.value === key) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortKey.value = key
+    sortDir.value = DEFAULT_DIR[key]
+  }
+}
+
+function onSortSelect(e: Event) {
+  const next = (e.target as HTMLSelectElement).value as SortKey
+  if (SORT_KEYS.includes(next)) {
+    sortKey.value = next
+    sortDir.value = DEFAULT_DIR[next]
+  }
+}
+
+function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
+  if (sortKey.value !== key) return 'none'
+  return sortDir.value === 'asc' ? 'ascending' : 'descending'
+}
+
+const activeMobileFilters = computed(
+  () =>
+    Number(sortKey.value !== 'projected' || sortDir.value !== 'desc') +
+    Number(isPastWeek.value) +
+    Number(!hideOut.value),
+)
 
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
@@ -83,14 +124,18 @@ const filtered = computed(() => {
 const positionRank = computed(() => {
   const counters: Record<string, number> = {}
   const ranks = new Map<string, number>()
-  for (const r of [...rows.value].sort(sorters.projected)) {
+  for (const r of [...rows.value].sort((a, b) => b.projected - a.projected)) {
     counters[r.position] = (counters[r.position] ?? 0) + 1
     ranks.set(r.player_id, counters[r.position])
   }
   return ranks
 })
 
-const visible = computed(() => [...filtered.value].sort(sorters[sortKey.value]))
+const visible = computed(() => {
+  const factor = sortDir.value === 'asc' ? 1 : -1
+  const cmp = sorters[sortKey.value]
+  return [...filtered.value].sort((a, b) => cmp(a, b) * factor || b.projected - a.projected)
+})
 const shown = computed(() => visible.value.slice(0, limit.value))
 const remaining = computed(() => visible.value.length - shown.value.length)
 // Upcoming bye weeks for the rows on screen, keyed by player.
@@ -124,22 +169,26 @@ loadSummary().then((s) => {
 watch([selectedWeek, scoring], loadRows)
 
 // Mirror the filters into the URL without adding history entries.
-watch([selectedWeek, position, search, sortKey], () => {
+watch([selectedWeek, position, search, sortKey, sortDir], () => {
   if (!selectedWeek.value) return
   const query: Record<string, string> = {}
   if (selectedWeek.value !== targetKey.value) query.week = selectedWeek.value
   if (position.value !== 'ALL') query.pos = position.value
   if (search.value.trim()) query.q = search.value.trim()
   if (sortKey.value !== 'projected') query.sort = sortKey.value
+  if (sortDir.value !== DEFAULT_DIR[sortKey.value]) query.dir = sortDir.value
   router.replace({ query })
 })
 
 // Start from the top of the list whenever the filters change.
-watch([selectedWeek, position, search, sortKey, hideOut, scoring], () => {
+watch([selectedWeek, position, search, sortKey, sortDir, hideOut, scoring], () => {
   limit.value = PAGE_SIZE
 })
 watch(isPastWeek, (past) => {
-  if (!past && sortKey.value === 'actual') sortKey.value = 'projected'
+  if (!past && sortKey.value === 'actual') {
+    sortKey.value = 'projected'
+    sortDir.value = 'desc'
+  }
 })
 
 function clearFilters() {
@@ -213,7 +262,7 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
 
 
     <div
-      class="sticky top-(--header-h,60px) z-10 -mx-2 mt-4 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-bg/88 px-2 py-2.5 backdrop-blur-md"
+      class="sticky top-(--header-h,60px) z-10 -mx-2 mt-4 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-bg/88 px-2 py-2.5 backdrop-blur-md max-tab:gap-y-2 max-tab:py-2"
     >
       <div
         class="inline-flex flex-wrap gap-1.5 max-tab:max-w-full max-tab:flex-nowrap max-tab:overflow-x-auto max-tab:[scrollbar-width:none]"
@@ -233,41 +282,88 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
           {{ pos === 'ALL' ? 'All' : pos === 'DST' ? 'D/ST' : pos }}
         </button>
       </div>
-      <input
-        v-model="search"
-        class="control control-search max-w-[300px] min-w-[170px] flex-1 max-tab:order-first max-tab:max-w-none max-tab:basis-full"
-        type="search"
-        placeholder="Search players or teams"
-        aria-label="Search"
-      />
-      <select v-model="sortKey" class="control control-select max-tab:flex-1" aria-label="Sort by">
-        <option value="projected">Sort: Projection</option>
-        <option value="recent">Sort: Last 3 games</option>
-        <option value="name">Sort: Name</option>
-        <option value="team">Sort: Team</option>
-        <option v-if="showActual" value="actual">Sort: Actual</option>
-      </select>
-      <select
-        v-if="weekOptions.length > 1"
-        v-model="selectedWeek"
-        class="control control-select max-tab:flex-1"
-        aria-label="Week"
+      <div class="contents max-tab:order-first max-tab:flex max-tab:basis-full max-tab:items-center max-tab:gap-2">
+        <input
+          v-model="search"
+          class="control control-search max-w-[300px] min-w-[170px] flex-1 max-tab:max-w-none max-tab:min-w-0"
+          type="search"
+          placeholder="Search players or teams"
+          aria-label="Search"
+        />
+        <button
+          type="button"
+          class="hidden h-9 shrink-0 items-center gap-1.5 rounded-control border px-3 text-[13px] font-bold transition-colors max-tab:inline-flex"
+          :class="
+            filtersOpen || activeMobileFilters
+              ? 'border-accent/50 bg-accent-soft text-accent'
+              : 'border-line bg-surface text-muted hover:text-fg'
+          "
+          :aria-expanded="filtersOpen"
+          aria-controls="rankings-more-filters"
+          @click="filtersOpen = !filtersOpen"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="size-3.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M7 12h10M10 18h4" />
+          </svg>
+          Filters
+          <span
+            v-if="activeMobileFilters"
+            class="grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-extrabold text-on-accent tabular-nums"
+            >{{ activeMobileFilters }}</span
+          >
+        </button>
+      </div>
+      <div
+        id="rankings-more-filters"
+        class="contents"
+        :class="
+          filtersOpen
+            ? 'max-tab:flex max-tab:basis-full max-tab:flex-wrap max-tab:items-center max-tab:gap-x-3 max-tab:gap-y-2 max-tab:border-t max-tab:border-line/80 max-tab:pt-2'
+            : 'max-tab:hidden'
+        "
       >
-        <option v-for="w in weekOptions" :key="w.value" :value="w.value">{{ w.label }}</option>
-      </select>
-      <label
-        class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[14px] font-medium text-muted select-none hover:text-fg"
-      >
-        <input v-model="hideOut" type="checkbox" class="m-0 size-4 cursor-pointer accent-accent" /> Hide players ruled
-        out
-      </label>
-      <span
-        v-if="!loading && !error && rows.length"
-        class="ml-auto text-[13px] font-semibold whitespace-nowrap text-muted tabular-nums max-tab:hidden"
-        aria-live="polite"
-      >
-        {{ visible.length }} of {{ rows.length }} players
-      </span>
+        <select
+          :value="sortKey"
+          class="control control-select max-tab:flex-1"
+          aria-label="Sort by"
+          @change="onSortSelect"
+        >
+          <option value="projected">Sort: Projection</option>
+          <option value="recent">Sort: Last 3 games</option>
+          <option value="name">Sort: Name</option>
+          <option value="team">Sort: Team</option>
+          <option v-if="showActual" value="actual">Sort: Actual</option>
+        </select>
+        <select
+          v-if="weekOptions.length > 1"
+          v-model="selectedWeek"
+          class="control control-select max-tab:flex-1"
+          aria-label="Week"
+        >
+          <option v-for="w in weekOptions" :key="w.value" :value="w.value">{{ w.label }}</option>
+        </select>
+        <label
+          class="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[14px] font-medium text-muted select-none hover:text-fg"
+        >
+          <input v-model="hideOut" type="checkbox" class="m-0 size-4 cursor-pointer accent-accent" /> Hide players ruled
+          out
+        </label>
+        <span
+          v-if="!loading && !error && rows.length"
+          class="ml-auto text-[13px] font-semibold whitespace-nowrap text-muted tabular-nums"
+          aria-live="polite"
+        >
+          {{ visible.length }} of {{ rows.length }} players
+        </span>
+      </div>
     </div>
 
     <div class="card">
@@ -309,11 +405,60 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
           <thead>
             <tr>
               <th :class="rankCell">#</th>
-              <th>Player</th>
+              <th :aria-sort="ariaSort('name')">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 uppercase transition-colors hover:text-fg"
+                  :class="sortKey === 'name' ? 'text-fg' : ''"
+                  @click="toggleSort('name')"
+                >
+                  Player
+                  <span v-if="sortKey === 'name'" class="text-accent" aria-hidden="true">{{
+                    sortDir === 'asc' ? '↑' : '↓'
+                  }}</span>
+                </button>
+              </th>
               <th class="max-tab:hidden">Matchup</th>
-              <th class="text-right max-tab:hidden">Last 3 avg</th>
-              <th class="text-right"><span class="max-tab:hidden">Projected</span><span class="hidden max-tab:inline" title="Projected">Proj</span></th>
-              <th v-if="showActual" class="text-right">Actual</th>
+              <th class="text-right max-tab:hidden" :aria-sort="ariaSort('recent')">
+                <button
+                  type="button"
+                  class="ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg"
+                  :class="sortKey === 'recent' ? 'text-fg' : ''"
+                  @click="toggleSort('recent')"
+                >
+                  <span v-if="sortKey === 'recent'" class="text-accent" aria-hidden="true">{{
+                    sortDir === 'asc' ? '↑' : '↓'
+                  }}</span>
+                  Last 3 avg
+                </button>
+              </th>
+              <th class="text-right" :aria-sort="ariaSort('projected')">
+                <button
+                  type="button"
+                  class="ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg"
+                  :class="sortKey === 'projected' ? 'text-fg' : ''"
+                  @click="toggleSort('projected')"
+                >
+                  <span v-if="sortKey === 'projected'" class="text-accent" aria-hidden="true">{{
+                    sortDir === 'asc' ? '↑' : '↓'
+                  }}</span>
+                  <span class="max-tab:hidden">Projected</span>
+                  <span class="hidden max-tab:inline" title="Projected">Proj</span>
+                </button>
+              </th>
+              <th v-if="showActual" class="text-right" :aria-sort="ariaSort('actual')">
+                <button
+                  type="button"
+                  class="ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg"
+                  :class="sortKey === 'actual' ? 'text-fg' : ''"
+                  @click="toggleSort('actual')"
+                >
+                  <span v-if="sortKey === 'actual'" class="text-accent" aria-hidden="true">{{
+                    sortDir === 'asc' ? '↑' : '↓'
+                  }}</span>
+                  Actual
+                </button>
+              </th>
               <th v-if="showActual" class="text-center max-tab:hidden" title="Within 5 points of the projection">
                 Accurate
               </th>

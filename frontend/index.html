@@ -16,6 +16,12 @@
       rel="stylesheet"
     />
     <title>Fantasy Football Score Predictor</title>
+    <script>
+      try {
+        var t = localStorage.getItem('theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>
