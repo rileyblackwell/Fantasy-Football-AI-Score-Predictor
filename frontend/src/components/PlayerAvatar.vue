@@ -19,8 +19,8 @@ const initials = computed(() =>
 
 <template>
   <span
-    class="relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-surface-3"
-    :style="{ width: `${size}px`, height: `${size}px`, boxShadow: `0 0 0 2px ${ring}` }"
+    class="relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-surface-3 ring-2 ring-(--ring)"
+    :style="{ width: `${size}px`, height: `${size}px`, '--ring': ring }"
   >
     <img v-if="src && !failed" :src="src" alt="" loading="lazy" class="size-full object-cover" @error="failed = true" />
     <span v-else class="font-display text-[0.85em] font-bold text-muted">{{ initials }}</span>

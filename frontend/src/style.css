@@ -1,5 +1,16 @@
 @import 'tailwindcss';
 
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme='light'], [data-theme='light'] *)) {
+      @slot;
+    }
+  }
+}
+
 /*
  * Design tokens. The raw values live on :root so they can switch with the system
  * color scheme; @theme inline exposes them to Tailwind as utilities such as
@@ -23,7 +34,6 @@
   --hero-to: #14532d;
   --hero-text: #f0fdf4;
   --hero-muted: #a7d3b5;
-  --bar: linear-gradient(90deg, #22c55e, #84cc16);
   --good: #15803d;
   --bad: #dc2626;
   --out: #b42318;
@@ -179,9 +189,8 @@
 
 @layer base {
   body {
-    @apply min-h-screen bg-bg font-sans text-[15px] leading-normal text-fg antialiased;
+    @apply min-h-screen bg-bg bg-no-repeat font-sans text-[15px] leading-normal text-fg antialiased;
     background-image: var(--bg-glow);
-    background-repeat: no-repeat;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     text-rendering: optimizeLegibility;
   }
@@ -196,11 +205,11 @@
 
   button:not(:disabled),
   [role='button']:not(:disabled) {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--accent) 30%, transparent);
+    @apply bg-accent/30;
   }
 
   :focus-visible {
@@ -227,45 +236,28 @@
 }
 
 @utility card-interactive {
-  @apply transition-[transform,box-shadow,border-color] duration-200 ease-snap hover:-translate-y-0.5 hover:shadow-card-hover;
+  @apply transition duration-200 ease-snap hover:-translate-y-0.5 hover:shadow-card-hover;
 }
 
 @utility hero-surface {
-  @apply relative overflow-hidden rounded-hero text-hero-fg;
-  background-image: linear-gradient(125deg, var(--hero-from) 0%, var(--hero-to) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), var(--shadow);
+  @apply relative overflow-hidden rounded-hero bg-[linear-gradient(125deg,var(--hero-from)_0%,var(--hero-to)_100%)] text-hero-fg shadow-[inset_0_1px_0_rgb(255_255_255/14%),var(--shadow)];
 
   &::before {
-    @apply pointer-events-none absolute inset-0 opacity-[0.045];
-    content: '';
+    @apply pointer-events-none absolute inset-0 opacity-[0.045] content-[''];
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   &::after {
-    @apply pointer-events-none absolute -right-[60px] -bottom-[120px] size-[360px] rounded-full;
-    content: '';
-    background: radial-gradient(circle, rgb(163 230 53 / 22%), transparent 65%);
+    @apply pointer-events-none absolute -right-[60px] -bottom-[120px] size-[360px] rounded-full bg-[radial-gradient(circle,rgb(163_230_53/22%),transparent_65%)] content-[''];
   }
 }
 
 @utility verdict-card {
-  @apply rounded-card border border-line bg-surface;
-  box-shadow: inset 4px 0 0 var(--accent), var(--shadow);
-  background-image: linear-gradient(95deg, color-mix(in srgb, var(--accent-soft) 45%, var(--surface)) 0%, var(--surface) 44%);
-}
-
-@utility verdict-good {
-  box-shadow: inset 4px 0 0 var(--good), var(--shadow);
-  background-image: linear-gradient(95deg, color-mix(in srgb, var(--good) 9%, var(--surface)) 0%, var(--surface) 46%);
-}
-
-@utility verdict-bad {
-  box-shadow: inset 4px 0 0 var(--bad), var(--shadow);
-  background-image: linear-gradient(95deg, color-mix(in srgb, var(--bad) 9%, var(--surface)) 0%, var(--surface) 46%);
+  @apply rounded-card border border-line bg-surface bg-linear-to-r from-accent-soft/45 via-surface via-44% to-surface shadow-[inset_4px_0_0_var(--accent),var(--shadow)];
 }
 
 @utility bg-bar {
-  background-image: var(--bar);
+  @apply bg-linear-to-r from-[#22c55e] to-[#84cc16];
 }
 
 @utility eyebrow {
@@ -273,50 +265,29 @@
 }
 
 @utility section-title {
-  @apply mb-4 flex items-center gap-2.5 font-display text-[22px] leading-[1.1] font-bold tracking-[0.02em] uppercase;
-
-  &::before {
-    @apply h-[0.9em] w-1 shrink-0 rounded-xs bg-bar;
-    content: '';
-  }
+  @apply mb-4 flex items-center gap-2.5 font-display text-[22px] leading-[1.1] font-bold tracking-[0.02em] uppercase before:h-[0.9em] before:w-1 before:shrink-0 before:rounded-xs before:bg-bar before:content-[''];
 }
 
 /* Inputs and selects share one height, border and focus ring. */
 @utility control {
-  @apply h-9 rounded-control border border-line bg-surface px-3 text-[14px] text-fg transition-[border-color,box-shadow] duration-150;
-
-  &:hover {
-    border-color: color-mix(in srgb, var(--text) 25%, var(--border));
-  }
-
-  &:focus {
-    @apply border-accent outline-none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
-  }
-
-  &::placeholder {
-    @apply text-muted;
-  }
+  @apply h-9 rounded-control border border-line bg-surface px-3 text-[14px] text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-muted hover:border-fg/25 focus:border-accent focus:ring-3 focus:ring-accent/28 focus:outline-none;
 }
 
 @utility control-select {
-  @apply cursor-pointer appearance-none bg-no-repeat pr-[34px] font-semibold;
+  @apply cursor-pointer appearance-none bg-no-repeat bg-position-[right_12px_center] pr-[34px] font-semibold;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238fa597' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 12px center;
 }
 
 @utility control-search {
-  @apply bg-no-repeat pl-[34px];
+  @apply bg-no-repeat bg-position-[11px_center] pl-[34px];
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238fa597' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
-  background-position: 11px center;
 }
 
 @utility pill {
-  @apply h-9 shrink-0 rounded-full border border-line bg-surface px-[15px] text-[13px] font-bold text-muted transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98];
+  @apply h-9 shrink-0 rounded-full border border-line bg-surface px-[15px] text-[13px] font-bold text-muted transition duration-150 active:scale-[0.98];
 
   &:hover:not(.pill-on) {
-    @apply text-fg;
-    border-color: color-mix(in srgb, var(--text) 25%, var(--border));
+    @apply border-fg/25 text-fg;
   }
 }
 
@@ -325,7 +296,7 @@
 }
 
 @utility icon-btn {
-  @apply grid size-7 place-items-center rounded-md border text-[13px] font-bold transition-[color,background-color,border-color,transform] duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35;
+  @apply grid size-7 place-items-center rounded-md border text-[13px] font-bold transition duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35;
 }
 
 /*
@@ -383,9 +354,7 @@
 }
 
 @utility skeleton {
-  @apply block animate-shimmer rounded-md;
-  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
-  background-size: 200% 100%;
+  @apply block animate-shimmer rounded-md bg-linear-to-r from-surface-2 from-25% via-surface-3 via-50% to-surface-2 to-75% bg-size-[200%_100%];
 }
 
 /* Injury badges; class names come from injuryClass() in lib/format.ts. */
@@ -399,57 +368,4 @@
 
 @utility inj-questionable {
   @apply bg-q-soft text-q;
-}
-
-/* Smooth page, modal, and floating-tray transitions (disabled under prefers-reduced-motion above). */
-.page-enter-active,
-.page-leave-active {
-  transition:
-    opacity 140ms var(--ease-snap),
-    transform 140ms var(--ease-snap);
-}
-
-.page-enter-from {
-  opacity: 0;
-  transform: translateY(5px);
-}
-
-.page-leave-to {
-  opacity: 0;
-}
-
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 160ms var(--ease-snap);
-}
-
-.modal-enter-active .modal-panel,
-.modal-leave-active .modal-panel {
-  transition:
-    opacity 160ms var(--ease-snap),
-    transform 160ms var(--ease-snap);
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-
-.modal-enter-from .modal-panel,
-.modal-leave-to .modal-panel {
-  opacity: 0;
-  transform: scale(0.97) translateY(-4px);
-}
-
-.tray-enter-active,
-.tray-leave-active {
-  transition:
-    opacity 180ms var(--ease-snap),
-    transform 180ms var(--ease-snap);
-}
-
-.tray-enter-from,
-.tray-leave-to {
-  opacity: 0;
-  transform: translateY(14px);
 }

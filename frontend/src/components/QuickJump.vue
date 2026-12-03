@@ -180,7 +180,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 
 <template>
   <Teleport to="body">
-    <Transition name="modal">
+    <Transition
+      enter-active-class="transition-opacity duration-[160ms] ease-snap [&_[data-modal-panel]]:transition-[opacity,scale,translate] [&_[data-modal-panel]]:duration-[160ms] [&_[data-modal-panel]]:ease-snap"
+      leave-active-class="transition-opacity duration-[160ms] ease-snap [&_[data-modal-panel]]:transition-[opacity,scale,translate] [&_[data-modal-panel]]:duration-[160ms] [&_[data-modal-panel]]:ease-snap"
+      enter-from-class="opacity-0 [&_[data-modal-panel]]:opacity-0 [&_[data-modal-panel]]:scale-[0.97] [&_[data-modal-panel]]:-translate-y-1"
+      leave-to-class="opacity-0 [&_[data-modal-panel]]:opacity-0 [&_[data-modal-panel]]:scale-[0.97] [&_[data-modal-panel]]:-translate-y-1"
+    >
       <div
         v-if="open"
         class="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-xs max-tab:pt-6"
@@ -189,7 +194,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
         aria-label="Quick jump"
         @mousedown.self="close"
       >
-        <div class="card modal-panel w-full max-w-[540px] overflow-hidden shadow-card-hover">
+        <div data-modal-panel class="card w-full max-w-[540px] overflow-hidden shadow-card-hover">
           <div class="flex items-center gap-2.5 border-b border-line px-4 py-3">
             <svg
               viewBox="0 0 24 24"

@@ -28,7 +28,7 @@ export const CONSISTENCY: Record<Consistency, ConsistencyInfo> = {
   boom_bust: {
     label: 'Boom or bust',
     blurb: 'Often scores little, with the odd big game.',
-    tone: 'bg-(--pos-dst)/15 text-(--pos-dst)',
+    tone: 'bg-pos-dst/15 text-pos-dst',
     icon: 'M3 15l4-8 4 12 4-14 4 10 2-4',
   },
 }
