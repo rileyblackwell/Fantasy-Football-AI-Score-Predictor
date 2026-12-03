@@ -332,7 +332,7 @@ function badgeFor(id: string) {
               v-for="ex in examples"
               :key="ex.label"
               type="button"
-              class="rounded-full border border-line bg-surface-2 px-3 py-1 text-[12.5px] font-semibold text-fg transition duration-150 hover:border-accent/50 hover:text-accent active:scale-[0.98]"
+              class="rounded-full border border-line bg-surface-2 px-3 py-1 text-[12.5px] font-semibold text-fg transition-[color,border-color,transform] duration-150 hover:border-accent/50 hover:text-accent active:scale-[0.98]"
               @click="picks = ex.ids"
             >
               {{ ex.label }}
@@ -348,7 +348,7 @@ function badgeFor(id: string) {
           class="card card-interactive flex flex-col overflow-hidden"
           :class="
             status(card.id) === 'start'
-              ? 'bg-linear-to-b from-accent-soft/38 via-surface via-45% to-surface shadow-card-hover!'
+              ? 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent-soft)_38%,var(--surface)),var(--surface)_45%)]! shadow-card-hover!'
               : ''
           "
           :style="{ '--team': team(card.row?.team ?? card.detail?.team ?? '')?.color || 'var(--border)' }"
