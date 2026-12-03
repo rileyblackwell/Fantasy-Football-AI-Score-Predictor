@@ -79,6 +79,18 @@ class RangePipelineTests(TestCase):
         self.assertIsNone(row["ceiling"])
         self.assertIsNone(row["consistency"])
 
+    def test_player_detail_returns_range_for_upcoming_week(self):
+        data = self.client.get("/api/players/00-AAA-QB").json()
+        by_week = {w["week"]: w for w in data["weeks"]}
+        upcoming = by_week[4]
+        self.assertLessEqual(upcoming["floor"], upcoming["projected"])
+        self.assertGreaterEqual(upcoming["ceiling"], upcoming["projected"])
+        self.assertIn(upcoming["consistency"], {"steady", "swingy", "boom_bust"})
+        past = by_week[2]
+        self.assertIsNone(past["floor"])
+        self.assertIsNone(past["ceiling"])
+        self.assertIsNone(past["consistency"])
+
 
 class RefreshAddsRangesTests(TestCase):
     def test_deploy_retrains_once_when_the_model_has_no_ranges(self):

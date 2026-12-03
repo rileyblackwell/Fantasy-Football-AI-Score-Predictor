@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api, type PlayerDetail, type PredictionRow } from '../lib/api'
+import { copyText } from '../lib/clipboard'
 import { byeFlag, injuryClass, injuryShort, points, SCORING_NAMES } from '../lib/format'
 import { scoring } from '../lib/store'
 import { loadSummary, summary, summaryError, team } from '../lib/summary'
-import { MAX_PICKS, parsePicks, pickStatus, type PickStatus, recentGames, recommend } from '../lib/startSit'
+import { MAX_PICKS, parsePicks, pickStatus, type PickStatus, recentGames, recommend, sampleMatchups } from '../lib/startSit'
 import { consistencyInfo, rangeBar } from '../lib/consistency'
 import PageHero from '../components/PageHero.vue'
 import PlayerAvatar from '../components/PlayerAvatar.vue'
@@ -24,6 +25,20 @@ const rows = ref<PredictionRow[]>([])
 const details = ref<Record<string, PlayerDetail>>({})
 const loading = ref(true)
 const error = ref('')
+const copied = ref(false)
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+
+onBeforeUnmount(() => clearTimeout(copyTimer))
+
+async function share() {
+  if (await copyText(window.location.href)) {
+    copied.value = true
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copied.value = false
+    }, 2000)
+  }
+}
 
 const targetKey = computed(() => (summary.value?.season ? `${summary.value.season}-${summary.value.week}` : ''))
 const current = computed(() => {
@@ -75,6 +90,15 @@ const cards = computed(() =>
     }
   }),
 )
+const rangeCardIds = computed(() => cards.value.filter((c) => c.spread).map((c) => c.id))
+const allRangesOpen = computed(
+  () => rangeCardIds.value.length > 0 && rangeCardIds.value.every((id) => openRanges.value.includes(id)),
+)
+function toggleAllRanges() {
+  openRanges.value = allRangesOpen.value ? [] : [...rangeCardIds.value]
+}
+
+const examples = computed(() => sampleMatchups(rows.value))
 const playing = computed(() => cards.value.flatMap((c) => (c.row ? [c.row] : [])))
 const notPlaying = computed(() => cards.value.filter((c) => !c.row && !loading.value))
 const verdict = computed(() => recommend(playing.value))
@@ -169,16 +193,63 @@ function badgeFor(id: string) {
       <p>Pick up to {{ MAX_PICKS }} players and see their projections side by side, with the one the model would start.</p>
     </PageHero>
 
-    <div class="mt-4 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+    <div class="mt-4 mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
       <select
         v-if="weekOptions.length > 1"
+        id="start-sit-week"
         v-model="selectedWeek"
         class="control control-select max-tab:flex-1"
         aria-label="Week"
       >
         <option v-for="w in weekOptions" :key="w.value" :value="w.value">{{ w.label }}</option>
       </select>
-      <button v-if="picks.length" type="button" class="pill" @click="picks = []">Clear all</button>
+      <button
+        v-if="rangeCardIds.length"
+        id="start-sit-ranges-toggle"
+        type="button"
+        class="pill"
+        :class="{ 'pill-on': allRangesOpen }"
+        @click="toggleAllRanges"
+      >
+        {{ allRangesOpen ? 'Hide ranges' : 'Show all ranges' }}
+      </button>
+      <button
+        v-if="picks.length"
+        id="start-sit-share"
+        type="button"
+        class="pill inline-flex items-center gap-1.5"
+        @click="share"
+      >
+        <svg
+          v-if="copied"
+          viewBox="0 0 24 24"
+          class="size-3.5 text-good"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 13l4 4L19 7" />
+        </svg>
+        <svg
+          v-else
+          viewBox="0 0 24 24"
+          class="size-3.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+        {{ copied ? 'Copied!' : 'Copy link' }}
+      </button>
+      <button v-if="picks.length" id="start-sit-clear" type="button" class="pill" @click="picks = []">Clear all</button>
     </div>
 
     <div v-if="error || summaryError" class="card">
@@ -213,7 +284,11 @@ function badgeFor(id: string) {
     </div>
     <template v-else>
       <!-- The verdict -->
-      <div class="card mb-4 px-6 py-5 max-tab:px-4 max-tab:py-4" aria-live="polite">
+      <div
+        class="mb-4 px-6 py-5 max-tab:px-4 max-tab:py-4"
+        :class="picks.length >= 2 && verdict.start ? 'verdict-card' : 'card'"
+        aria-live="polite"
+      >
         <template v-if="picks.length >= 2 && verdict.start">
           <div :class="statLabel">{{ verdict.confidence === 'toss-up' ? 'Toss-up, slight edge to' : 'Start' }}</div>
           <div class="mt-1 flex items-center gap-3">
@@ -223,7 +298,7 @@ function badgeFor(id: string) {
               :team-abbr="verdict.start.team"
               :size="44"
             />
-            <div class="font-display text-[32px] leading-none font-extrabold uppercase max-tab:text-[26px]">
+            <div class="font-display text-[32px] leading-none font-extrabold tracking-[-0.01em] uppercase max-tab:text-[26px]">
               {{ verdict.start.name }}
             </div>
           </div>
@@ -251,6 +326,18 @@ function badgeFor(id: string) {
           <p class="mt-1 mb-0 text-[14px] text-muted">
             Search by name or team, like "Purdy" or "DET". You can compare up to {{ MAX_PICKS }}.
           </p>
+          <div v-if="!picks.length && examples.length" class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="text-[12.5px] font-semibold text-muted">Try an example:</span>
+            <button
+              v-for="ex in examples"
+              :key="ex.label"
+              type="button"
+              class="rounded-full border border-line bg-surface-2 px-3 py-1 text-[12.5px] font-semibold text-fg transition-[color,border-color,transform] duration-150 hover:border-accent/50 hover:text-accent active:scale-[0.98]"
+              @click="picks = ex.ids"
+            >
+              {{ ex.label }}
+            </button>
+          </div>
         </template>
       </div>
 
@@ -258,8 +345,12 @@ function badgeFor(id: string) {
         <article
           v-for="card in cards"
           :key="card.id"
-          class="card flex flex-col overflow-hidden"
-          :class="status(card.id) === 'start' ? 'border-accent! ring-2 ring-accent/25' : ''"
+          class="card card-interactive flex flex-col overflow-hidden"
+          :class="
+            status(card.id) === 'start'
+              ? 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent-soft)_38%,var(--surface)),var(--surface)_45%)]! shadow-card-hover!'
+              : ''
+          "
           :style="{ '--team': team(card.row?.team ?? card.detail?.team ?? '')?.color || 'var(--border)' }"
         >
           <div class="h-1.5 bg-(--team)" />
@@ -314,7 +405,7 @@ function badgeFor(id: string) {
                 {{ card.bye.label }}
               </div>
               <div class="mt-3" :class="statLabel">Projected</div>
-              <div class="font-display text-[44px] leading-none font-extrabold tabular-nums">
+              <div class="font-display text-[44px] leading-none font-extrabold tracking-[-0.02em] tabular-nums">
                 {{ points(card.row.projected) }}
               </div>
               <div
@@ -324,7 +415,7 @@ function badgeFor(id: string) {
               <template v-if="card.spread">
                 <button
                   type="button"
-                  class="mt-3 inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-1 text-[12.5px] font-bold transition-opacity hover:opacity-85"
+                  class="mt-3 inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-1 text-[12.5px] font-bold tabular-nums transition-opacity hover:opacity-85"
                   :class="card.spread.info.tone"
                   :aria-expanded="openRanges.includes(card.id)"
                   :aria-controls="`range-${card.id}`"
@@ -343,7 +434,7 @@ function badgeFor(id: string) {
                   >
                     <path :d="card.spread.info.icon" />
                   </svg>
-                  {{ card.spread.info.label }}
+                  {{ card.spread.info.label }} · {{ points(card.spread.floor) }}–{{ points(card.spread.ceiling) }}
                   <svg
                     viewBox="0 0 24 24"
                     class="size-3 opacity-70 transition-transform"

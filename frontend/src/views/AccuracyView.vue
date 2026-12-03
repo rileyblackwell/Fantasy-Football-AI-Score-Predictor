@@ -90,7 +90,7 @@ function inProgress(week: number) {
       </div>
     </div>
     <div v-else-if="!overall" class="card mt-[18px]">
-      <StateMessage icon="🏈" title="No graded games yet">
+      <StateMessage icon="football" title="No graded games yet">
         <span>Check back after the first week of the season is played.</span>
       </StateMessage>
     </div>
@@ -115,7 +115,7 @@ function inProgress(week: number) {
           <div
             v-for="w in data.weeks"
             :key="w.week"
-            class="grid grid-cols-[48px_1fr_190px] items-center gap-3 max-tab:grid-cols-[40px_1fr]"
+            class="grid grid-cols-[48px_1fr_190px] items-center gap-3 rounded-lg px-1.5 py-1 transition-colors hover:bg-surface-2 max-tab:grid-cols-[40px_1fr]"
           >
             <RouterLink
               :to="{ path: '/', query: { week: `${data.season}-${w.week}` } }"
@@ -130,12 +130,12 @@ function inProgress(week: number) {
               >
             </RouterLink>
             <span class="grid gap-[3px]" :class="{ 'opacity-60': inProgress(w.week) }">
-              <span class="relative h-3.5 min-w-[2px] rounded-sm bg-bar" :style="{ width: `${(w.mae / maxWeekMae) * 82}%` }">
+              <span class="relative h-3.5 min-w-[2px] rounded-sm bg-bar transition-[width] duration-300" :style="{ width: `${(w.mae / maxWeekMae) * 82}%` }">
                 <span :class="barLabel" class="-top-0.5">±{{ w.mae.toFixed(2) }}</span>
               </span>
               <span
                 v-if="w.baseline_mae"
-                class="relative h-2 min-w-[2px] rounded-sm bg-muted/35"
+                class="relative h-2 min-w-[2px] rounded-sm bg-muted/35 transition-[width] duration-300"
                 :style="{ width: `${(w.baseline_mae / maxWeekMae) * 82}%` }"
               >
                 <span :class="barLabel" class="-top-1">±{{ w.baseline_mae.toFixed(2) }}</span>
@@ -186,7 +186,22 @@ function inProgress(week: number) {
 
       <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[18px]">
         <div :class="section">
-          <h2 class="section-title">🎯 Best calls</h2>
+          <h2 class="section-title">
+            <span>Best calls</span>
+            <svg
+              viewBox="0 0 24 24"
+              class="ml-auto size-[18px] text-good"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </h2>
           <p v-if="!data.best_calls.length" class="text-muted">None yet.</p>
           <RouterLink
             v-for="p in data.best_calls"
@@ -205,7 +220,22 @@ function inProgress(week: number) {
           </RouterLink>
         </div>
         <div :class="section">
-          <h2 class="section-title">😬 Biggest misses</h2>
+          <h2 class="section-title">
+            <span>Biggest misses</span>
+            <svg
+              viewBox="0 0 24 24"
+              class="ml-auto size-[18px] text-bad"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+          </h2>
           <RouterLink
             v-for="p in data.biggest_misses"
             :key="`${p.player_id}-${p.week}`"

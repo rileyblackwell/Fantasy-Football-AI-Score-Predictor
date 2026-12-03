@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { byeFlag, featureLabel, injuryClass, injuryShort, matchup, points, relativeTime, signedPoints } from './format'
+import {
+  byeFlag,
+  featureLabel,
+  formatStatLine,
+  injuryClass,
+  injuryShort,
+  matchesPosition,
+  matchup,
+  points,
+  relativeTime,
+  signedPoints,
+} from './format'
 
 describe('format helpers', () => {
   it('never shows negative zero', () => {
@@ -56,5 +67,32 @@ describe('byeFlag', () => {
     expect(byeFlag(9, 9)).toBeNull()
     expect(byeFlag(null, 9)).toBeNull()
     expect(byeFlag(12, undefined)).toBeNull()
+  })
+})
+
+describe('matchesPosition & formatStatLine', () => {
+  it('matches ALL, FLEX, and exact positions', () => {
+    expect(matchesPosition('QB', 'ALL')).toBe(true)
+    expect(matchesPosition('RB', 'FLEX')).toBe(true)
+    expect(matchesPosition('WR', 'FLEX')).toBe(true)
+    expect(matchesPosition('TE', 'FLEX')).toBe(true)
+    expect(matchesPosition('QB', 'FLEX')).toBe(false)
+    expect(matchesPosition('DST', 'FLEX')).toBe(false)
+    expect(matchesPosition('WR', 'WR')).toBe(true)
+    expect(matchesPosition('RB', 'WR')).toBe(false)
+  })
+
+  it('formats stat lines by position', () => {
+    const line = {
+      pass: '22/30, 275 yds, 2 TD, 0 INT',
+      rush: '6 car, 35 yds, 0 TD',
+      rec: '5/7, 68 yds, 1 TD',
+      dst: '3 sacks, 1 INT, 0 FR, 0 TD, 17 pts allowed',
+    }
+    expect(formatStatLine(line, 'QB')).toBe('22/30, 275 yds, 2 TD, 0 INT · 6 car, 35 yds, 0 TD')
+    expect(formatStatLine(line, 'RB')).toBe('6 car, 35 yds, 0 TD · 5/7, 68 yds, 1 TD')
+    expect(formatStatLine(line, 'WR')).toBe('5/7, 68 yds, 1 TD')
+    expect(formatStatLine(line, 'DST')).toBe('3 sacks, 1 INT, 0 FR, 0 TD, 17 pts allowed')
+    expect(formatStatLine(null, 'WR')).toBe('')
   })
 })

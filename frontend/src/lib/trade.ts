@@ -159,3 +159,99 @@ export function basisNote(p: RosPlayer): string | null {
   if (p.basis === 'season_avg') return 'No projection yet; uses their season average.'
   return null
 }
+
+export const PLAYOFF_START = 15
+export const PLAYOFF_END = 17
+
+export function isPlayoffWeek(week: number): boolean {
+  return week >= PLAYOFF_START && week <= PLAYOFF_END
+}
+
+/** Restrict each player's games and totals to `[minWeek, maxWeek]` without mutating inputs. */
+export function filterPlayersToWeeks(players: RosPlayer[], minWeek: number, maxWeek: number): RosPlayer[] {
+  return players.map((p) => {
+    if (!p.games) return p
+    const games = p.games.filter((g) => g.week >= minWeek && g.week <= maxWeek)
+    const total = round1(games.reduce((sum, g) => sum + g.points, 0))
+    const games_left = games.length
+    const per_game = games_left ? round1(total / games_left) : 0
+    return { ...p, games, games_left, total, per_game }
+  })
+}
+
+export interface SampleTrade {
+  label: string
+  give: string[]
+  get: string[]
+}
+
+function shortTradeName(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  return parts.length >= 2 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : name
+}
+
+/** Generate up to two balanced example trades (1-for-1 and 2-for-1) from the live player pool. */
+export function sampleTrades(pool: RosPlayer[]): SampleTrade[] {
+  const active = pool
+    .filter((p) => p.total > 0 && p.basis !== 'inactive')
+    .sort((a, b) => b.total - a.total)
+  const out: SampleTrade[] = []
+  const used = new Set<string>()
+
+  const rbs = active.filter((p) => p.position === 'RB').slice(0, 15)
+  const wrs = active.filter((p) => p.position === 'WR').slice(0, 15)
+  if (rbs.length && wrs.length) {
+    let bestRb = rbs[0]
+    let bestWr = wrs[0]
+    let bestGap = Math.abs(bestRb.total - bestWr.total)
+    for (const rb of rbs) {
+      for (const wr of wrs) {
+        const gap = Math.abs(rb.total - wr.total)
+        if (gap < bestGap) {
+          bestGap = gap
+          bestRb = rb
+          bestWr = wr
+        }
+      }
+    }
+    used.add(bestRb.player_id)
+    used.add(bestWr.player_id)
+    out.push({
+      label: `1-for-1: ${shortTradeName(bestRb.name)} for ${shortTradeName(bestWr.name)}`,
+      give: [bestRb.player_id],
+      get: [bestWr.player_id],
+    })
+  }
+
+  const skills = active.filter((p) => p.position === 'RB' || p.position === 'WR' || p.position === 'TE')
+  const starPool = skills.slice(2, 10).filter((p) => !used.has(p.player_id))
+  const star = starPool[0] ?? skills.find((p) => !used.has(p.player_id)) ?? skills[0]
+  if (star) {
+    const midBand = skills.slice(18, 48).filter((p) => p.player_id !== star.player_id && !used.has(p.player_id))
+    const depth =
+      midBand.length >= 2
+        ? midBand
+        : skills.filter((p) => p.player_id !== star.player_id && !used.has(p.player_id))
+    const fallbackDepth = depth.length >= 2 ? depth : skills.filter((p) => p.player_id !== star.player_id)
+    if (fallbackDepth.length >= 2) {
+      let bestPair: [RosPlayer, RosPlayer] = [fallbackDepth[0], fallbackDepth[1]]
+      let bestGap = Math.abs(bestPair[0].total + bestPair[1].total - star.total)
+      for (let i = 0; i < fallbackDepth.length; i++) {
+        for (let j = i + 1; j < fallbackDepth.length; j++) {
+          const gap = Math.abs(fallbackDepth[i].total + fallbackDepth[j].total - star.total)
+          if (gap < bestGap) {
+            bestGap = gap
+            bestPair = [fallbackDepth[i], fallbackDepth[j]]
+          }
+        }
+      }
+      out.push({
+        label: `2-for-1: ${shortTradeName(bestPair[0].name)} + ${shortTradeName(bestPair[1].name)} for ${shortTradeName(star.name)}`,
+        give: [bestPair[0].player_id, bestPair[1].player_id],
+        get: [star.player_id],
+      })
+    }
+  }
+
+  return out
+}

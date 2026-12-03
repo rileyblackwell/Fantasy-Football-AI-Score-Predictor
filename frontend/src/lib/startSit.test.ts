@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PlayerWeek, PredictionRow } from './api'
-import { confidenceFor, MAX_PICKS, parsePicks, pickStatus, recentGames, recommend, searchPlayers } from './startSit'
+import { confidenceFor, MAX_PICKS, parsePicks, pickStatus, recentGames, recommend, sampleMatchups, searchPlayers } from './startSit'
 
 function row(id: string, name: string, projected: number, extra: Partial<PredictionRow> = {}): PredictionRow {
   return {
@@ -122,5 +122,29 @@ describe('pickStatus', () => {
     const out = row('a', 'A', 14.2, { injury_status: 'Out' })
     expect(pickStatus(out, recommend([out]), 1)).toBe('out')
     expect(pickStatus(undefined, recommend([]), 1)).toBe('idle')
+  })
+})
+
+describe('sampleMatchups', () => {
+  it('picks close active FLEX and QB matchups and skips Out players', () => {
+    const pool = [
+      row('out1', 'Injured WR', 25, { injury_status: 'Out' }),
+      row('wr1', 'Alpha WR', 22, { position: 'WR' }),
+      row('rb1', 'Close RB', 14.3, { position: 'RB' }),
+      row('wr2', 'Close WR', 14.1, { position: 'WR' }),
+      row('qb1', 'Jared Goff', 19.5, { position: 'QB' }),
+      row('qb2', 'Brock Purdy', 19.1, { position: 'QB' }),
+    ]
+    const samples = sampleMatchups(pool)
+    expect(samples).toHaveLength(2)
+    expect(samples[0].ids).toEqual(['rb1', 'wr2'])
+    expect(samples[0].label).toMatch(/^Close FLEX:/)
+    expect(samples[1].ids).toEqual(['qb1', 'qb2'])
+    expect(samples[1].label).toMatch(/^QB call:/)
+  })
+
+  it('handles empty or small pools', () => {
+    expect(sampleMatchups([])).toEqual([])
+    expect(sampleMatchups([row('1', 'Solo WR', 15)])).toEqual([])
   })
 })

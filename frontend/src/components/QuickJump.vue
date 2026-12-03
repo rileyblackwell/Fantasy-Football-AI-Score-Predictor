@@ -180,46 +180,49 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-xs max-tab:pt-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick jump"
-      @mousedown.self="close"
-    >
-      <div class="card w-full max-w-[540px] overflow-hidden shadow-card-hover">
-        <div class="flex items-center gap-2.5 border-b border-line px-4 py-3">
-          <svg
-            viewBox="0 0 24 24"
-            class="size-[18px] shrink-0 text-muted"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            ref="inputEl"
-            v-model="query"
-            type="search"
-            class="w-full border-0 bg-transparent text-[15px] text-fg outline-none placeholder:text-muted"
-            placeholder="Jump to a player, team, or page…"
-            aria-label="Jump to a player, team, or page"
-            autocomplete="off"
-            @keydown="onInputKeydown"
-          />
-          <button
-            type="button"
-            class="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-muted hover:text-fg"
-            @click="close"
-          >
-            ESC
-          </button>
-        </div>
+    <Transition name="modal">
+      <div
+        v-if="open"
+        class="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-xs max-tab:pt-6"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quick jump"
+        @mousedown.self="close"
+      >
+        <div class="card modal-panel w-full max-w-[540px] overflow-hidden shadow-card-hover">
+          <div class="flex items-center gap-2.5 border-b border-line px-4 py-3">
+            <svg
+              viewBox="0 0 24 24"
+              class="size-[18px] shrink-0 text-muted"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              id="quick-jump-input"
+              ref="inputEl"
+              v-model="query"
+              type="search"
+              class="w-full border-0 bg-transparent text-[15px] text-fg outline-none placeholder:text-muted"
+              placeholder="Jump to a player, team, or page…"
+              aria-label="Jump to a player, team, or page"
+              autocomplete="off"
+              @keydown="onInputKeydown"
+            />
+            <button
+              id="quick-jump-close"
+              type="button"
+              class="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[11px] font-bold text-muted hover:text-fg"
+              @click="close"
+            >
+              ESC
+            </button>
+          </div>
 
         <div class="max-h-[60vh] overflow-y-auto p-2">
           <div v-if="loading && !rows.length && query.trim()" class="space-y-1.5 p-2" aria-busy="true">
@@ -304,7 +307,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKeydown))
           <span><kbd class="font-sans font-bold text-fg">↑↓</kbd> navigate · <kbd class="font-sans font-bold text-fg">↵</kbd> open</span>
           <span><kbd class="font-sans font-bold text-fg">⌘K</kbd> or <kbd class="font-sans font-bold text-fg">/</kbd> anytime</span>
         </div>
+        </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>

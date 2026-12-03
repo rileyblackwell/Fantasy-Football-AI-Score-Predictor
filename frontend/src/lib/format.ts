@@ -112,3 +112,23 @@ export const POSITION_NAMES: Record<string, string> = {
   TE: 'Tight ends',
   DST: 'Defenses',
 }
+
+export const FLEX_POSITIONS = ['RB', 'WR', 'TE'] as const
+
+/** True when a player's position matches a position tab ('ALL', 'FLEX', or exact position). */
+export function matchesPosition(playerPos: string, filter: string): boolean {
+  if (filter === 'ALL') return true
+  if (filter === 'FLEX') return (FLEX_POSITIONS as readonly string[]).includes(playerPos)
+  return playerPos === filter
+}
+
+export function formatStatLine(
+  line: { pass: string; rush: string; rec: string; dst: string } | null,
+  position: string,
+): string {
+  if (!line) return ''
+  if (position === 'DST') return line.dst
+  if (position === 'QB') return `${line.pass} · ${line.rush}`
+  if (position === 'RB') return `${line.rush} · ${line.rec}`
+  return line.rec
+}

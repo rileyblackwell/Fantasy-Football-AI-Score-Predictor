@@ -1,7 +1,62 @@
 import type { PlayerWeek, PredictionRow } from './api'
+import { FLEX_POSITIONS } from './format'
 
 /** The most players the Start/Sit page compares at once. */
 export const MAX_PICKS = 4
+
+export interface SampleMatchup {
+  label: string
+  ids: string[]
+}
+
+function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  return parts.length >= 2 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : name
+}
+
+function closestPair(list: PredictionRow[]): [PredictionRow, PredictionRow] | null {
+  if (list.length < 2) return null
+  let best: [PredictionRow, PredictionRow] = [list[0], list[1]]
+  let bestGap = Math.abs(list[0].projected - list[1].projected)
+  for (let i = 1; i < list.length - 1; i++) {
+    const gap = Math.abs(list[i].projected - list[i + 1].projected)
+    if (gap < bestGap) {
+      bestGap = gap
+      best = [list[i], list[i + 1]]
+    }
+  }
+  return best
+}
+
+/** Pick up to two realistic close comparisons (FLEX and QB) from the active projections pool. */
+export function sampleMatchups(rows: PredictionRow[]): SampleMatchup[] {
+  const active = rows
+    .filter((r) => r.injury_status !== 'Out' && r.projected > 0)
+    .sort((a, b) => b.projected - a.projected)
+  const out: SampleMatchup[] = []
+
+  const flex = active.filter((r) => (FLEX_POSITIONS as readonly string[]).includes(r.position))
+  const flexBand = flex.length > 12 ? flex.slice(10, 45) : flex
+  const flexPair = closestPair(flexBand.length >= 2 ? flexBand : flex)
+  if (flexPair) {
+    out.push({
+      label: `Close FLEX: ${shortName(flexPair[0].name)} vs ${shortName(flexPair[1].name)}`,
+      ids: [flexPair[0].player_id, flexPair[1].player_id],
+    })
+  }
+
+  const qbs = active.filter((r) => r.position === 'QB')
+  const qbBand = qbs.length > 8 ? qbs.slice(4, 16) : qbs
+  const qbPair = closestPair(qbBand.length >= 2 ? qbBand : qbs)
+  if (qbPair) {
+    out.push({
+      label: `QB call: ${shortName(qbPair[0].name)} vs ${shortName(qbPair[1].name)}`,
+      ids: [qbPair[0].player_id, qbPair[1].player_id],
+    })
+  }
+
+  return out
+}
 
 /**
  * Player ids from the `?p=` query value ("id1,id2"), in order, without blanks or

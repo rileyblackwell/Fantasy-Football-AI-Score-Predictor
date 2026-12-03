@@ -180,6 +180,7 @@ def player_detail(request, player_id: str):
                 "is_home": p.is_home if p else None,
                 "actual": round(_points(s, scoring), 1) if s else None,
                 "projected": round(getattr(p, field), 1) if p else None,
+                **(_score_range(p, scoring) if p else {"floor": None, "ceiling": None, "consistency": None}),
                 "is_backtest": p.is_backtest if p else None,
                 "injury_status": inj.status if inj else None,
                 "line": None
