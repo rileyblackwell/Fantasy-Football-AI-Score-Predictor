@@ -128,7 +128,32 @@ const projection = 'font-display text-[24px] leading-none font-extrabold tabular
       <StateMessage v-if="error || summaryError" kind="error" title="Couldn't load the waiver wire">
         <span>{{ error || summaryError }}</span>
       </StateMessage>
-      <StateMessage v-else-if="loading" kind="loading" title="Looking for rising players" />
+      <div v-else-if="loading" class="py-2" aria-busy="true" aria-label="Looking for rising players">
+        <div
+          v-for="n in 8"
+          :key="n"
+          class="flex items-center gap-4 border-b border-line/70 px-5 py-3.5 last:border-b-0 max-tab:px-3"
+        >
+          <span class="skeleton size-[38px] shrink-0 rounded-full!" />
+          <span class="grid flex-1 gap-[7px]">
+            <span class="skeleton h-3 max-w-full" :style="{ width: `${155 - (n % 3) * 20}px` }" />
+            <span class="skeleton h-2.5 w-24" />
+            <span class="skeleton h-2.5 w-40" />
+          </span>
+          <span class="flex h-8 items-end gap-[3px] max-tab:hidden">
+            <span v-for="b in 6" :key="b" class="skeleton w-[7px] rounded-t-[2px]!" :style="{ height: `${30 + ((n + b) % 4) * 18}%` }" />
+          </span>
+          <span class="grid justify-items-end gap-1.5">
+            <span class="skeleton h-4 w-11" />
+            <span class="skeleton h-2.5 w-9" />
+          </span>
+          <span class="grid justify-items-end gap-1.5 max-tab:hidden">
+            <span class="skeleton h-4 w-11" />
+            <span class="skeleton h-2.5 w-9" />
+          </span>
+          <span class="skeleton h-[22px] w-[42px]" />
+        </div>
+      </div>
       <StateMessage
         v-else-if="!visible.length"
         :icon="rows.length ? '🔍' : '📈'"

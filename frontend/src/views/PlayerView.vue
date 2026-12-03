@@ -69,8 +69,43 @@ function line(w: PlayerWeek): string {
         <span>{{ error }}</span>
       </StateMessage>
     </div>
-    <div v-else-if="!player" class="card">
-      <StateMessage kind="loading">Loading player…</StateMessage>
+    <div v-else-if="!player" class="space-y-[18px]" aria-busy="true" aria-label="Loading player">
+      <div class="card flex items-center gap-[22px] rounded-hero! px-8 py-7 max-tab:gap-3.5 max-tab:px-[18px] max-tab:py-5">
+        <span class="skeleton size-[92px] shrink-0 rounded-full! max-tab:size-16" />
+        <div class="grid flex-1 gap-2.5">
+          <span class="skeleton h-3 w-36" />
+          <span class="skeleton h-10 w-64 max-w-full" />
+          <span class="skeleton h-3.5 w-44" />
+        </div>
+        <span class="skeleton size-[76px] shrink-0 rounded-xl! max-tab:hidden" />
+      </div>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+        <div v-for="n in 4" :key="n" class="card grid gap-2.5 px-5 py-4">
+          <span class="skeleton h-3 w-24" />
+          <span class="skeleton h-8 w-20" />
+          <span class="skeleton h-3 w-32" />
+        </div>
+      </div>
+      <div class="card px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+        <span class="skeleton mb-5 h-5 w-44" />
+        <div class="flex h-[200px] items-end gap-3 pt-4">
+          <span
+            v-for="n in 10"
+            :key="n"
+            class="skeleton flex-1 rounded-t-sm!"
+            :style="{ height: `${32 + ((n * 19) % 62)}%` }"
+          />
+        </div>
+      </div>
+      <div class="card py-2">
+        <div v-for="n in 6" :key="n" class="flex items-center gap-4 border-b border-line/70 px-5 py-3 last:border-b-0">
+          <span class="skeleton h-4 w-7" />
+          <span class="skeleton h-4 w-24" />
+          <span class="skeleton ml-auto h-4 w-12" />
+          <span class="skeleton h-4 w-12" />
+          <span class="skeleton h-3.5 w-44 max-tab:hidden" />
+        </div>
+      </div>
     </div>
     <template v-else>
       <div

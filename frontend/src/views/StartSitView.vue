@@ -186,8 +186,30 @@ function badgeFor(id: string) {
         <span>{{ error || summaryError }}</span>
       </StateMessage>
     </div>
-    <div v-else-if="loading" class="card">
-      <StateMessage kind="loading">Loading projections…</StateMessage>
+    <div v-else-if="loading" class="space-y-4" aria-busy="true" aria-label="Loading projections">
+      <div class="card grid gap-2.5 px-6 py-5 max-tab:px-4 max-tab:py-4">
+        <span class="skeleton h-3 w-24" />
+        <span class="skeleton h-8 w-56 max-w-full" />
+        <span class="skeleton h-3.5 w-72 max-w-full" />
+      </div>
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+        <div v-for="n in 2" :key="n" class="card flex flex-col gap-3.5 p-5">
+          <div class="flex items-center gap-3">
+            <span class="skeleton size-[52px] shrink-0 rounded-full!" />
+            <span class="grid flex-1 gap-2">
+              <span class="skeleton h-4 w-32" />
+              <span class="skeleton h-3 w-20" />
+            </span>
+          </div>
+          <span class="skeleton h-3.5 w-28" />
+          <span class="skeleton h-10 w-24" />
+          <span class="skeleton h-1.5 w-4/5" />
+          <div class="mt-2 grid grid-cols-2 gap-3 border-t border-line pt-3.5">
+            <span class="skeleton h-8 w-full" />
+            <span class="skeleton h-8 w-full" />
+          </div>
+        </div>
+      </div>
     </div>
     <template v-else>
       <!-- The verdict -->

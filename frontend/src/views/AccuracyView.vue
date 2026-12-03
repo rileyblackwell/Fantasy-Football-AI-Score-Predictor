@@ -62,8 +62,32 @@ function inProgress(week: number) {
         <span>{{ error }}</span>
       </StateMessage>
     </div>
-    <div v-else-if="!data" class="card mt-[18px]">
-      <StateMessage kind="loading">Loading the scorecard…</StateMessage>
+    <div v-else-if="!data" class="mt-[18px] space-y-[18px]" aria-busy="true" aria-label="Loading the scorecard">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+        <div v-for="n in 3" :key="n" class="card grid gap-2.5 px-5 py-4">
+          <span class="skeleton h-3 w-28" />
+          <span class="skeleton h-9 w-24" />
+          <span class="skeleton h-3 w-40" />
+        </div>
+      </div>
+      <div class="card px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+        <span class="skeleton mb-5 h-5 w-36" />
+        <div class="grid gap-3.5">
+          <div v-for="n in 6" :key="n" class="flex items-center gap-3">
+            <span class="skeleton h-4 w-10 shrink-0" />
+            <span class="skeleton h-4" :style="{ width: `${45 + ((n * 17) % 38)}%` }" />
+            <span class="skeleton ml-auto h-3.5 w-32 max-tab:hidden" />
+          </div>
+        </div>
+      </div>
+      <div class="card py-2">
+        <div v-for="n in 5" :key="n" class="flex items-center gap-4 border-b border-line/70 px-5 py-3 last:border-b-0">
+          <span class="skeleton h-5 w-12" />
+          <span class="skeleton h-3.5 w-24 max-tab:hidden" />
+          <span class="skeleton ml-auto h-4 w-12" />
+          <span class="skeleton h-4 w-12" />
+        </div>
+      </div>
     </div>
     <div v-else-if="!overall" class="card mt-[18px]">
       <StateMessage icon="🏈" title="No graded games yet">

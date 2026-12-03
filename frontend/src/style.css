@@ -41,7 +41,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #070d0a;
     --bg-glow: radial-gradient(1200px 420px at 50% -140px, rgb(34 197 94 / 18%), transparent 70%);
     --surface: #0f1813;
@@ -74,6 +74,40 @@
     --shadow-hover: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 14px 32px rgb(0 0 0 / 45%);
     color-scheme: dark;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #070d0a;
+  --bg-glow: radial-gradient(1200px 420px at 50% -140px, rgb(34 197 94 / 18%), transparent 70%);
+  --surface: #0f1813;
+  --surface-2: #131f18;
+  --surface-3: #1b2a21;
+  --border: #213128;
+  --text: #e9f5ec;
+  --muted: #8fa597;
+  --accent: #4ade80;
+  --accent-soft: #12301f;
+  --accent-text: #052e16;
+  --hero-from: #0a1f13;
+  --hero-to: #11391f;
+  --hero-text: #f0fdf4;
+  --hero-muted: #8fc5a1;
+  --good: #4ade80;
+  --bad: #f87171;
+  --out: #f97066;
+  --out-soft: #3a1714;
+  --doubtful: #f7a35c;
+  --doubtful-soft: #36230f;
+  --q: #e5c84f;
+  --q-soft: #302a0e;
+  --pos-qb: #fb7185;
+  --pos-rb: #34d399;
+  --pos-wr: #60a5fa;
+  --pos-te: #fbbf24;
+  --pos-dst: #a78bfa;
+  --shadow: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 8px 24px rgb(0 0 0 / 35%);
+  --shadow-hover: 0 1px 0 rgb(255 255 255 / 5%) inset, 0 14px 32px rgb(0 0 0 / 45%);
+  color-scheme: dark;
 }
 
 @theme {
