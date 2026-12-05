@@ -10,7 +10,7 @@ import QuickJump from './components/QuickJump.vue'
 
 const formats = Object.entries(SCORING_LABELS) as [Scoring, string][]
 const navLink =
-  'whitespace-nowrap rounded-lg px-3 py-[7px] text-[14px] font-semibold text-muted no-underline transition-colors duration-150 hover:bg-surface-2 hover:text-fg'
+  'whitespace-nowrap rounded-lg px-2 py-[7px] text-[14px] font-semibold text-muted no-underline transition-colors duration-150 hover:bg-surface-2 hover:text-fg'
 const navActive = 'bg-surface-3! text-fg!'
 const route = useRoute()
 
@@ -50,7 +50,7 @@ loadSummary()
     class="sticky top-0 z-20 border-b border-line bg-surface/82 backdrop-blur-md backdrop-saturate-[160%]"
   >
     <div
-      class="mx-auto flex min-h-[60px] max-w-[1160px] flex-wrap items-center gap-4 px-5 py-2.5 max-tab:justify-between max-tab:gap-x-3 max-tab:gap-y-2 max-tab:px-4 max-tab:pt-2.5 max-tab:pb-2"
+      class="mx-auto flex min-h-[60px] max-w-[1160px] flex-wrap items-center gap-3 px-5 py-2.5 max-tab:justify-between max-tab:gap-x-3 max-tab:gap-y-2 max-tab:px-4 max-tab:pt-2.5 max-tab:pb-2"
     >
       <RouterLink
         to="/"
@@ -59,7 +59,7 @@ loadSummary()
       >
         <img src="/favicon.svg" alt="" class="size-[34px] shrink-0" />
         <span
-          class="font-display text-[21px] leading-none font-extrabold tracking-[0.01em] uppercase max-tab:text-[18px]"
+          class="font-display text-[20px] leading-none font-extrabold tracking-[0.01em] uppercase max-tab:text-[18px]"
           >Fantasy Football <em class="text-accent not-italic">Score Predictor</em></span
         >
       </RouterLink>
@@ -74,11 +74,11 @@ loadSummary()
         <RouterLink to="/accuracy" :class="navLink" :active-class="navActive">Scorecard</RouterLink>
         <RouterLink to="/about" :class="navLink" :active-class="navActive">How it works</RouterLink>
       </nav>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5">
         <button
           id="header-quick-jump"
           type="button"
-          class="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface-2 px-2.5 text-[13px] font-semibold text-muted transition-[color,border-color,transform] duration-150 hover:border-fg/25 hover:text-fg active:scale-[0.98]"
+          class="grid size-9 place-items-center rounded-control border border-line bg-surface-2 text-muted transition-[color,border-color,transform] duration-150 hover:border-fg/25 hover:text-fg active:scale-95"
           aria-label="Quick jump to a player or page"
           title="Quick jump (⌘K or /)"
           @click="quickJumpOpen = true"
@@ -95,9 +95,6 @@ loadSummary()
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <kbd class="rounded-sm border border-line bg-surface px-1.5 py-px font-sans text-[11px] font-bold max-tab:hidden">
-            ⌘K
-          </kbd>
         </button>
         <button
           id="header-theme-toggle"

@@ -276,7 +276,7 @@ const projection = 'font-display text-[24px] leading-none font-extrabold tabular
           Clear filters
         </button>
       </StateMessage>
-      <div v-else class="overflow-x-auto rounded-[inherit]">
+      <div v-else class="relative overflow-x-auto rounded-[inherit]">
         <table class="data-table">
           <thead>
             <tr>
