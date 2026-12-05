@@ -469,7 +469,7 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
           Clear filters
         </button>
       </StateMessage>
-      <div v-else class="overflow-x-auto rounded-[inherit]">
+      <div v-else class="relative overflow-x-auto rounded-[inherit]">
         <table class="data-table">
           <thead>
             <tr>
