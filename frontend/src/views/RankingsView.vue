@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { api, type PredictionRow } from '../lib/api'
+import { api, type Accuracy, type PredictionRow } from '../lib/api'
 import { consistencyInfo, rangeBar } from '../lib/consistency'
-import { byeFlag, injuryClass, injuryShort, matchesPosition, points, relativeTime, SCORING_NAMES } from '../lib/format'
+import { byeFlag, injuryClass, injuryShort, matchesPosition, points, SCORING_NAMES } from '../lib/format'
 import { hitRate } from '../lib/grade'
 import { MAX_PICKS } from '../lib/startSit'
 import { compareList, isComparing, isOnRoster, roster, scoring, toggleCompare, toggleRoster } from '../lib/store'
@@ -248,9 +248,38 @@ function diffClass(row: PredictionRow) {
   return row.actual >= row.projected ? 'text-good' : 'text-bad'
 }
 
+// Season-to-date grading, for the score tiles in the banner.
+const accuracy = ref<Accuracy | null>(null)
+api
+  .accuracy()
+  .then((a) => (accuracy.value = a))
+  .catch(() => {
+    /* the tiles fall back to the model's test-season numbers */
+  })
+const beatBaseline = computed(() => {
+  const weeks = (accuracy.value?.weeks ?? []).filter((w) => w.baseline_mae != null && w.games > 0)
+  if (!weeks.length) return null
+  return { won: weeks.filter((w) => w.mae < (w.baseline_mae ?? 0)).length, total: weeks.length }
+})
+
+// The three highest projections this week (players ruled out are skipped), shown as cards above the table.
+const leaders = computed(() =>
+  [...rows.value]
+    .filter((r) => r.injury_status !== 'Out')
+    .sort((a, b) => b.projected - a.projected)
+    .slice(0, 3),
+)
+
+/** Whether the projection is at or above the player's last-3-game average. */
+function trend(row: PredictionRow): 'up' | 'down' | null {
+  if (row.recent_avg_ppr === null) return null
+  return row.projected >= row.recent_avg_ppr ? 'up' : 'down'
+}
+
 // Repeated class lists, kept here so the template stays readable.
-const statValue = 'font-display text-[30px] leading-none font-bold tabular-nums'
-const statLabel = 'mt-1 text-[12px] tracking-[0.08em] text-hero-muted uppercase'
+const tile = 'min-w-0 bg-[rgb(5_7_6/0.9)] px-4 py-3.5'
+const statValue = 'text-[32px] leading-[1.1] font-bold tracking-[0.01em] tabular-nums text-white'
+const statLabel = 'text-[11px] font-semibold tracking-[0.08em] text-hero-muted uppercase'
 const meta = 'mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted max-tab:flex-wrap max-tab:gap-y-0'
 const rankCell = 'w-11 font-display text-[17px] font-bold text-muted max-tab:w-[30px] max-tab:text-[15px]'
 const projection = 'font-display text-[24px] leading-none font-extrabold tabular-nums max-tab:text-[20px]'
@@ -274,38 +303,91 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
         </template>
       </p>
       <p v-else>
+        <template v-if="leaders.length >= 2">
+          <strong>{{ leaders[0].name }}</strong> leads the board at {{ points(leaders[0].projected) }}, a
+          {{ points(leaders[0].projected - leaders[1].projected) }}-point gap over {{ leaders[1].name }}.
+        </template>
         AI projections for every QB, RB, WR, TE and defense, rebuilt every morning with the latest stats, Vegas lines
         and injury reports.
       </p>
-      <template #after>
+      <template #aside>
         <div
-          class="mt-[22px] flex flex-wrap gap-x-9 gap-y-3 border-t border-white/12 pt-[18px] max-tab:gap-x-5 [&>div+div]:border-l [&>div+div]:border-white/12 [&>div+div]:pl-9 max-tab:[&>div+div]:border-l-0 max-tab:[&>div+div]:pl-0"
+          class="grid w-[440px] max-w-full grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/12 bg-white/10 shadow-[0_12px_32px_rgb(0_0_0/0.45)]"
         >
-          <div>
+          <div :class="tile">
+            <div :class="statLabel">Players</div>
             <div :class="statValue">
               <span v-if="!loading">{{ rows.length || '–' }}</span>
               <span v-else :class="heroSkeleton" class="h-[30px] w-14" />
             </div>
-            <div :class="statLabel">Players projected</div>
           </div>
-          <div v-if="isPastWeek && weekHits">
-            <div :class="statValue">{{ Math.round(weekHits.share * 100) }}%</div>
-            <div :class="statLabel">Accurate · {{ weekHits.hits }} of {{ weekHits.graded }}</div>
-          </div>
-          <div v-else-if="summary?.model?.metrics?.model_mae">
-            <div :class="statValue">±{{ summary.model.metrics.model_mae.toFixed(1) }}</div>
-            <div :class="statLabel">Avg miss, {{ summary.model.metrics.holdout_season }} test</div>
-          </div>
-          <div>
-            <div :class="statValue">
-              <span v-if="summary">{{ relativeTime(summary.last_refreshed) }}</span>
-              <span v-else :class="heroSkeleton" class="h-[30px] w-24" />
+          <template v-if="isPastWeek && weekHits">
+            <div :class="tile">
+              <div :class="statLabel">Within 5 pts</div>
+              <div :class="statValue" class="text-highlight!">{{ Math.round(weekHits.share * 100) }}%</div>
             </div>
-            <div :class="statLabel">Last updated</div>
+            <div :class="tile" class="col-span-2">
+              <div :class="statLabel">Accurate this week</div>
+              <div :class="statValue">{{ weekHits.hits }}<span class="text-hero-muted"> / {{ weekHits.graded }}</span></div>
+            </div>
+          </template>
+          <template v-else-if="accuracy?.overall">
+            <div :class="tile">
+              <div :class="statLabel">Season avg miss</div>
+              <div :class="statValue" class="text-highlight!">{{ accuracy.overall.mae.toFixed(2) }}</div>
+            </div>
+            <div :class="tile">
+              <div :class="statLabel">Within 5 pts</div>
+              <div :class="statValue" class="text-[#ffb020]!">{{ (accuracy.overall.within_5 * 100).toFixed(1) }}%</div>
+            </div>
+            <div v-if="beatBaseline" :class="tile" title="Weeks where our average miss beat each player's last-3-game average">
+              <div :class="statLabel">Beat baseline</div>
+              <div :class="statValue">
+                {{ beatBaseline.won }}<span class="text-hero-muted">/{{ beatBaseline.total }}</span
+                ><span class="ml-1.5 text-[13px] font-semibold text-hero-muted">wks</span>
+              </div>
+            </div>
+          </template>
+          <div v-else-if="summary?.model?.metrics?.model_mae" :class="tile">
+            <div :class="statLabel">Avg miss, {{ summary.model.metrics.holdout_season }} test</div>
+            <div :class="statValue" class="text-highlight!">±{{ summary.model.metrics.model_mae.toFixed(1) }}</div>
           </div>
         </div>
       </template>
     </PageHero>
+
+    <div
+      v-if="!isPastWeek && !loading && leaders.length === 3"
+      class="mt-4 grid grid-cols-3 gap-3 max-tab:hidden"
+      aria-label="Top projections"
+    >
+      <RouterLink
+        v-for="row in leaders"
+        :key="row.player_id"
+        :to="`/players/${row.player_id}`"
+        class="card card-interactive group flex flex-col gap-3 px-4 py-3.5 text-fg no-underline"
+        :style="{ boxShadow: `inset 3px 0 0 ${team(row.team)?.color || 'var(--accent)'}, var(--shadow)` }"
+      >
+        <span class="flex items-center gap-3">
+          <PlayerAvatar :src="row.headshot_url" :name="row.name" :team-abbr="row.team" :size="40" />
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[16px] font-semibold group-hover:text-accent">{{ row.name }}</span>
+            <span class="text-[12px] text-muted">
+              <span class="font-bold" :style="{ color: `var(--pos-${row.position.toLowerCase()})` }"
+                >{{ row.position === 'DST' ? 'D/ST' : row.position }}{{ positionRank.get(row.player_id) }}</span
+              >
+              · {{ row.team }} {{ row.is_home ? 'vs' : '@' }} {{ row.opponent }}
+            </span>
+          </span>
+          <span class="text-[30px] leading-none font-bold text-accent tabular-nums">{{ points(row.projected) }}</span>
+        </span>
+        <span class="flex justify-between text-[12px] text-muted tabular-nums">
+          <span>Floor {{ row.floor != null ? points(row.floor) : '–' }}</span>
+          <span>Last 3 {{ row.recent_avg_ppr !== null ? points(row.recent_avg_ppr) : '–' }}</span>
+          <span>Ceiling {{ row.ceiling != null ? points(row.ceiling) : '–' }}</span>
+        </span>
+      </RouterLink>
+    </div>
 
 
     <div
@@ -608,6 +690,13 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
               </td>
               <td class="text-right text-muted max-tab:hidden">
                 {{ row.recent_avg_ppr !== null ? points(row.recent_avg_ppr) : '–' }}
+                <span
+                  v-if="trend(row)"
+                  class="ml-0.5 text-[10px]"
+                  :class="trend(row) === 'up' ? 'text-good' : 'text-doubtful'"
+                  :title="trend(row) === 'up' ? 'Projection is at or above the last-3-game average' : 'Projection is below the last-3-game average'"
+                  >{{ trend(row) === 'up' ? '▲' : '▼' }}</span
+                >
               </td>
               <td class="text-right" :class="{ 'opacity-45': row.injury_status === 'Out' }">
                 <div :class="projection" :title="row.injury_status === 'Out' ? 'Ruled out this week' : undefined">
@@ -631,7 +720,7 @@ const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-mi
                     {{ points(row.floor) }}–{{ points(row.ceiling) }}
                   </div>
                   <div
-                    class="relative mt-1.5 ml-auto h-1.5 w-[84px] rounded-full bg-surface-3"
+                    class="range-track relative mt-1.5 ml-auto h-1.5 w-[84px] rounded-full"
                     :title="spreads.get(row.player_id)?.info?.blurb"
                   >
                     <div

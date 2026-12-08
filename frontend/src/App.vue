@@ -11,7 +11,7 @@ import QuickJump from './components/QuickJump.vue'
 const formats = Object.entries(SCORING_LABELS) as [Scoring, string][]
 const navLink =
   'whitespace-nowrap rounded-lg px-2 py-[7px] text-[14px] font-semibold text-muted no-underline transition-colors duration-150 hover:bg-surface-2 hover:text-fg'
-const navActive = 'bg-surface-3! text-fg!'
+const navActive = 'text-accent! shadow-[inset_0_-2px_0_var(--accent)] rounded-none! hover:bg-transparent!'
 const route = useRoute()
 
 const quickJumpOpen = ref(false)
@@ -59,8 +59,8 @@ loadSummary()
       >
         <img src="/favicon.svg" alt="" class="size-[34px] shrink-0" />
         <span
-          class="font-display text-[20px] leading-none font-extrabold tracking-[0.01em] uppercase max-tab:text-[18px]"
-          >Fantasy Football <em class="text-accent not-italic">Score Predictor</em></span
+          class="text-[17px] leading-none font-bold tracking-[-0.01em] max-tab:text-[16px]"
+          >Fantasy Football Score Predictor</span
         >
       </RouterLink>
       <nav
