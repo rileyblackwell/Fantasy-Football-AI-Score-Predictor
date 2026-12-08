@@ -29,15 +29,13 @@ import pandas as pd
 from django.db import transaction
 from django.utils import timezone
 
-from .features import FEATURES, build_features
+from .modeling import CHAMPION
 from .ingest import load_injuries, load_players, load_schedule, store_player_bios, store_schedule
 from .models import Game, InjuryReport, ModelRun, Player, Prediction
 from .pipeline import (
     _prediction_objects,
-    games_frame,
-    injuries_frame,
+    feature_frame,
     load_latest_models,
-    players_frame,
     stats_frame,
     target_week,
     upcoming_rows,
@@ -213,7 +211,7 @@ def reproject(season: int, week: int, now: datetime) -> int:
     models = load_latest_models()
     if run is None or models is None:
         return 0
-    if list(run.features or []) != list(FEATURES):
+    if list(run.features or []) != list(CHAMPION.features):
         logger.warning("Latest model was trained on other features; waiting for the daily retrain")
         return 0
     stats = stats_frame()
@@ -221,7 +219,7 @@ def reproject(season: int, week: int, now: datetime) -> int:
     upcoming = upcoming[~upcoming["team"].isin(started_teams(season, week, now))]
     if upcoming.empty:
         return 0
-    frame = build_features(stats, games_frame(), upcoming, players=players_frame(), injuries=injuries_frame())
+    frame = feature_frame(stats, upcoming)
     target = frame[
         ~frame["is_played"].astype(bool)
         & (frame["season"] == season)

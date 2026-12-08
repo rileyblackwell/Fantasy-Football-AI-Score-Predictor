@@ -7,14 +7,16 @@ Live at https://fantasy-football-score-predictor.up.railway.app
 - **Backend:** Django + Django REST Framework, Postgres in production (SQLite locally)
 - **Frontend:** Vue 3 + Vite + TypeScript, built and served by Django (WhiteNoise)
 - **Model:** LightGBM gradient boosting, trained on CPU in a few seconds
-- **Data:** [nflverse](https://github.com/nflverse) via `nflreadpy` (weekly stats, schedules with Vegas lines, rosters, injury reports)
+- **Data:** [nflverse](https://github.com/nflverse) via `nflreadpy` (weekly stats, schedules with Vegas lines, rosters, injury reports, depth charts) and FantasyPros expert consensus rankings archived by [DynastyProcess](https://github.com/dynastyprocess/data)
 - **Hosting:** Railway (web service, Postgres, and a daily cron service)
 
 The original scraper and PyTorch notebook live in [`legacy/`](legacy/) for reference.
 
 ## How predictions are made
 
-1. `ingest` downloads regular-season box scores since 2016 (players, plus team defense stats scored with standard D/ST rules: sacks, turnovers, TDs, safeties, blocked kicks and points-allowed tiers) plus schedules, injury reports, offensive snap counts, nflverse's expected fantasy points (ffopportunity) and player bios (birth date, draft slot), and the current season's rosters.
+1. `ingest` downloads regular-season box scores since 2016 (players, plus team defense stats scored with standard D/ST rules: sacks, turnovers, TDs, safeties, blocked kicks and points-allowed tiers) plus schedules, injury reports, offensive snap counts, nflverse's expected fantasy points (ffopportunity) and player bios (birth date, draft slot), the current season's rosters, weekly depth charts (from 2025 the last
+   snapshot before each kickoff), and FantasyPros weekly expert consensus ranks (2020 on; a ranking is only kept when
+   it was published before the player's game).
 2. `features.py` builds one row per player-week using only information from *before* that week: recent scoring
    (last 1/3/5/10/20 games, a weighted recent average, season, last season, last two seasons and career averages),
    usage (targets, carries, pass attempts, target share, snap share, air yards, expected points), Vegas implied team
@@ -25,12 +27,33 @@ The original scraper and PyTorch notebook live in [`legacy/`](legacy/) for refer
    - scores a model trained on earlier seasons against the last full season (shown on the "How it works" page),
    - backtests the current season's played weeks with a model that never saw this season,
    - trains the final model on everything and projects the next unplayed week for active rostered players.
-5. Projections published before kickoff are never overwritten, so the Scorecard page (`/api/accuracy`) grades what the site actually showed.
-6. Trained models are stored in Postgres (`ModelRun.boosters`), so nothing depends on the container's disk.
-7. The Trade Analyzer (`/api/rest-of-season`, `rest_of_season.py`) turns the upcoming week's projections into
+5. A **challenger** model (`CHALLENGER` in `modeling.py`) can run in the shadow: it projects the same week, its
+   projections are stored in `ShadowPrediction` and never shown, and it is graded against the live model on real
+   games. Today's challenger, `v2-depth-ecr`, adds depth-chart role and expert consensus ranks.
+6. Projections published before kickoff are never overwritten, so the Scorecard page (`/api/accuracy`) grades what the site actually showed.
+7. Trained models are stored in Postgres (`ModelRun.boosters`), so nothing depends on the container's disk.
+8. The Trade Analyzer (`/api/rest-of-season`, `rest_of_season.py`) turns the upcoming week's projections into
    rest-of-season totals at request time: each remaining game is the player's per-game rate adjusted for how many
    points that opponent has allowed to the position this season, and bye weeks add nothing. No extra training or
    stored data.
+
+## Improving the model safely
+
+A model change ships only when it is proven better:
+
+1. **Eval gate.** `python manage.py evaluate_models` backtests the champion and the challenger on the last five
+   seasons (each season projected by a model trained only on earlier ones). The challenger passes only if it has
+   a lower average error, wins at least 4 of 5 seasons, slips no more than 0.03 points at any position, ranks
+   players at least as well, and the gain holds up when whole weeks are resampled. It also fails if the champion
+   gets worse than its recorded baseline (`predictor/eval_baseline.json`). The **Model eval gate** GitHub Actions
+   workflow runs it on every pull request that touches the model, at no cost to Railway.
+2. **Shadow weeks.** A challenger that passes runs in the shadow for at least two weeks.
+3. **Weekly weakness report.** After every refresh, `report.py` slices this season's graded projections by
+   position, projected tier, hot or cold streak, career stage, injury status, home or away and team, and flags any
+   group missed by 1+ point on the same side in each of the last 4 weeks (40+ games). It also compares the shadow
+   challenger with the live model. Read it at `/api/model-report` or with `python manage.py model_report`.
+4. **Promotion.** Make the challenger the champion in `modeling.py`, set `CHALLENGER = None` (or the next idea),
+   and run `python manage.py evaluate_models --update-baseline` to record the new baseline.
 
 ## Local development
 
@@ -59,6 +82,8 @@ Useful commands:
 | `python manage.py injury_refresh` | Game-day job, run hourly: in the hours around kickoffs, update injury statuses from ESPN's public injury feed (nflverse if ESPN can't be read) and re-project players whose games haven't started (no retraining); exits at once otherwise. `--force` runs it anytime |
 | `python manage.py ingest --full` | Reload every season from 2016 |
 | `python manage.py train` | Retrain and re-predict without downloading |
+| `python manage.py evaluate_models` | Eval gate: backtest champion vs challenger on the last 5 seasons |
+| `python manage.py model_report` | Rebuild the weekly weakness report and print its flags |
 
 ## Tests
 

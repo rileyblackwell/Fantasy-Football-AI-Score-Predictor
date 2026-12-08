@@ -6,13 +6,17 @@ network access. ``load_*`` functions download from nflverse; ``store_*`` functio
 
 from __future__ import annotations
 
+import io
 import logging
+import urllib.request
 from datetime import date
+
+import numpy as np
 
 import pandas as pd
 from django.db import transaction
 
-from .models import DST_PREFIX, POSITIONS, Game, InjuryReport, Player, Team, WeeklyStat
+from .models import DST_PREFIX, POSITIONS, DepthChart, ExpertRank, Game, InjuryReport, Player, Team, WeeklyStat
 
 logger = logging.getLogger(__name__)
 
@@ -277,6 +281,127 @@ def clean_rosters(raw: pd.DataFrame) -> pd.DataFrame:
     ].reset_index(drop=True)
 
 
+DEPTH_POSITIONS = ["QB", "RB", "WR", "TE"]
+# Teams line up three wide receivers, so three WRs share each depth tier.
+WRS_PER_TIER = 3
+DEPTH_COLUMNS = ["player_id", "season", "week", "tier"]
+
+
+def _team_kickoffs(schedule: pd.DataFrame) -> pd.DataFrame:
+    """One row per team-game: season, week, team and kickoff (UTC)."""
+    cols = ["season", "week", "kickoff"]
+    home = schedule[cols + ["home_team"]].rename(columns={"home_team": "team"})
+    away = schedule[cols + ["away_team"]].rename(columns={"away_team": "team"})
+    out = pd.concat([home, away], ignore_index=True)
+    out["kickoff"] = pd.to_datetime(out["kickoff"], utc=True, errors="coerce")
+    return out
+
+
+def clean_depth_charts_weekly(raw: pd.DataFrame) -> pd.DataFrame:
+    """Depth charts before 2025: one chart per team-week, where depth_team is the tier (1 = starter)."""
+    df = raw[(raw["formation"] == "Offense") & raw["position"].isin(DEPTH_POSITIONS) & raw["gsis_id"].notna()]
+    if "game_type" in df:
+        df = df[df["game_type"] == "REG"]
+    df = df.assign(
+        tier=pd.to_numeric(df["depth_team"], errors="coerce"),
+        week=pd.to_numeric(df["week"], errors="coerce"),
+    ).dropna(subset=["tier", "week"])
+    df = df.rename(columns={"gsis_id": "player_id"})
+    out = df.groupby(["player_id", "season", "week"], as_index=False)["tier"].min()
+    return out.astype({"season": int, "week": int, "tier": int})[DEPTH_COLUMNS]
+
+
+def clean_depth_charts_snapshots(raw: pd.DataFrame, schedule: pd.DataFrame) -> pd.DataFrame:
+    """Depth charts from 2025 on come as timestamped snapshots. Each team-week uses the latest snapshot
+    taken before that team's kickoff, so a projection never sees a chart from after the game started.
+
+    Running backs, quarterbacks and tight ends rank 1, 2, 3...; wide receivers are grouped three per tier.
+    """
+    df = raw[raw["pos_abb"].isin(DEPTH_POSITIONS) & raw["gsis_id"].notna()].copy()
+    if df.empty:
+        return pd.DataFrame(columns=DEPTH_COLUMNS)
+    df["dt"] = pd.to_datetime(df["dt"], utc=True, errors="coerce")
+    df["team"] = fix_team(df["team"])
+    rank = pd.to_numeric(df["pos_rank"], errors="coerce")
+    df["tier"] = np.where(df["pos_abb"] == "WR", np.ceil(rank / WRS_PER_TIER), rank)
+    snaps = df[["team", "dt"]].drop_duplicates().dropna().sort_values("dt")
+    games = _team_kickoffs(schedule).dropna(subset=["kickoff"]).sort_values("kickoff")
+    picks = pd.merge_asof(
+        games, snaps.rename(columns={"dt": "snap"}), left_on="kickoff", right_on="snap", by="team",
+        direction="backward", allow_exact_matches=False,
+    ).dropna(subset=["snap"])
+    out = df.merge(picks[["season", "week", "team", "snap"]], left_on=["team", "dt"], right_on=["team", "snap"])
+    out = out.rename(columns={"gsis_id": "player_id"}).dropna(subset=["tier"])
+    out = out.groupby(["player_id", "season", "week"], as_index=False)["tier"].min()
+    return out.astype({"season": int, "week": int, "tier": int})[DEPTH_COLUMNS]
+
+
+EXPERT_COLUMNS = ["player_id", "season", "week", "ecr", "sd", "best", "worst"]
+# FantasyPros position pages: the archive's weekly pages and the latest file's PPR pages.
+EXPERT_PAGES = {"weekly-qb", "weekly-rb", "weekly-wr", "weekly-te", "qb", "ppr-rb", "ppr-wr", "ppr-te"}
+
+
+def _week_of_date(dates: pd.Series, schedule: pd.DataFrame) -> pd.DataFrame:
+    """The (season, week) a ranking published on each date is for: the first week whose last game
+    is on or after that date."""
+    games = _team_kickoffs(schedule).dropna(subset=["kickoff"])
+    ends = games.groupby(["season", "week"], as_index=False)["kickoff"].max()
+    ends["week_end"] = ends["kickoff"].dt.tz_convert(None).dt.normalize()
+    ends = ends.sort_values("week_end")
+    left = pd.DataFrame({"date": pd.to_datetime(dates).values, "row": range(len(dates))})
+    out = pd.merge_asof(
+        left.sort_values("date"), ends[["season", "week", "week_end"]], left_on="date", right_on="week_end",
+        direction="forward",
+    )
+    return out.sort_values("row")[["season", "week"]].reset_index(drop=True)
+
+
+def clean_expert_ranks(
+    raw: pd.DataFrame, ids: pd.DataFrame, schedule: pd.DataFrame, now: pd.Timestamp | None = None
+) -> pd.DataFrame:
+    """Weekly positional expert consensus ranks keyed by GSIS id and the week they are for.
+
+    ``raw`` has fantasypros_id, page, team, ecr, sd, best, worst and scrape_date, and optionally the
+    player's kickoff (UTC). ``ids`` maps fantasypros_id to gsis_id.
+
+    Without kickoffs (the history archive) a ranking belongs to the first week ending on or after its
+    publish date, and is dropped when the player's game that week was already played by then (Thursday
+    games in a Friday snapshot). With kickoffs (the latest rankings) only games that kick off after
+    ``now`` are kept, so a stored rank is always from before the game.
+    """
+    df = raw[raw["page"].isin(EXPERT_PAGES)].copy()
+    df["fantasypros_id"] = df["fantasypros_id"].astype(str).str.split(".").str[0]
+    idmap = ids[["fantasypros_id", "gsis_id"]].dropna().astype(str)
+    idmap["fantasypros_id"] = idmap["fantasypros_id"].str.split(".").str[0]
+    df = df.merge(idmap.drop_duplicates("fantasypros_id"), on="fantasypros_id")
+    if df.empty:
+        return pd.DataFrame(columns=EXPERT_COLUMNS)
+    df["team"] = fix_team(df["team"].astype(str))
+    df["scrape_date"] = pd.to_datetime(df["scrape_date"]).dt.normalize()
+    kick = _team_kickoffs(schedule).dropna(subset=["kickoff"])
+    if "kickoff" in df and df["kickoff"].notna().any():
+        now = now if now is not None else pd.Timestamp.now(tz="UTC")
+        df["kickoff"] = pd.to_datetime(df["kickoff"], utc=True, errors="coerce")
+        df = df[df["kickoff"] > now]
+        df["game_day"] = df["kickoff"].dt.tz_convert(None).dt.normalize()
+        kick = kick.assign(game_day=kick["kickoff"].dt.tz_convert(None).dt.normalize()).drop(columns="kickoff")
+        df = df.merge(kick, on=["team", "game_day"])
+    else:
+        weeks = _week_of_date(df["scrape_date"], schedule)
+        df["season"], df["week"] = weeks["season"].values, weeks["week"].values
+        df = df.dropna(subset=["season", "week"]).astype({"season": int, "week": int})
+        df = df.merge(kick, on=["season", "week", "team"], how="left")
+        played = df["kickoff"].dt.tz_convert(None).dt.normalize() < df["scrape_date"]
+        df = df[~played.fillna(False)]
+    if df.empty:
+        return pd.DataFrame(columns=EXPERT_COLUMNS)
+    df = df.rename(columns={"gsis_id": "player_id"}).astype({"season": int, "week": int})
+    df = df.sort_values("scrape_date").drop_duplicates(["player_id", "season", "week"], keep="last")
+    for col in ["ecr", "sd", "best", "worst"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    return df.dropna(subset=["ecr"])[EXPERT_COLUMNS].reset_index(drop=True)
+
+
 # --------------------------------------------------------------------------------------------
 # Downloading
 # --------------------------------------------------------------------------------------------
@@ -348,6 +473,60 @@ def load_rosters(season: int) -> pd.DataFrame:
     except Exception:
         logger.warning("Weekly rosters unavailable for %s", season, exc_info=True)
         return pd.DataFrame(columns=["player_id", "name", "position", "team", "roster_status", "headshot_url", "week"])
+
+
+# Depth charts switched from weekly charts to timestamped snapshots in 2025.
+SNAPSHOT_DEPTH_FROM = 2025
+
+
+def load_depth_charts(seasons: list[int], schedule: pd.DataFrame) -> pd.DataFrame:
+    frames = []
+    for season in seasons:
+        try:
+            raw = _nfl().load_depth_charts([season]).to_pandas()
+            if season >= SNAPSHOT_DEPTH_FROM:
+                frames.append(clean_depth_charts_snapshots(raw, schedule[schedule["season"] == season]))
+            else:
+                frames.append(clean_depth_charts_weekly(raw))
+        except Exception:  # the model treats a missing depth chart as unknown
+            logger.warning("Depth charts unavailable for %s", season, exc_info=True)
+    if not frames:
+        return pd.DataFrame(columns=DEPTH_COLUMNS)
+    return pd.concat(frames, ignore_index=True)
+
+
+# FantasyPros expert consensus rankings, archived weekly by DynastyProcess (2020 on), plus the latest set.
+DYNASTYPROCESS = "https://raw.githubusercontent.com/dynastyprocess/data/master/files/"
+
+
+def _download(name: str) -> bytes:
+    request = urllib.request.Request(DYNASTYPROCESS + name, headers={"User-Agent": "fantasy-score-predictor"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return response.read()
+
+
+def load_expert_ranks(schedule: pd.DataFrame, history: bool) -> pd.DataFrame:
+    """Expert ranks for the weeks in ``schedule``: the latest published set, plus the weekly archive
+    when ``history`` is set (it is about 40 MB, so the daily refresh skips it)."""
+    try:
+        ids = pd.read_csv(io.BytesIO(_download("db_playerids.csv")), usecols=["fantasypros_id", "gsis_id"], dtype=str)
+        frames = []
+        if history:
+            arc = pd.read_parquet(
+                io.BytesIO(_download("db_fpecr.parquet")),
+                columns=["page_type", "id", "team", "ecr", "sd", "best", "worst", "ecr_type", "scrape_date"],
+                filters=[("ecr_type", "==", "wp")],  # weekly positional ranks only; keeps memory low
+            )
+            arc = arc[arc["ecr_type"] == "wp"].rename(columns={"page_type": "page", "id": "fantasypros_id"})
+            frames.append(clean_expert_ranks(arc, ids, schedule))
+        latest = pd.read_csv(io.BytesIO(_download("fp_latest_weekly.csv")))
+        latest["kickoff"] = pd.to_datetime(latest["player_game_kickoff_ts"], unit="s", utc=True, errors="coerce")
+        frames.append(clean_expert_ranks(latest, ids, schedule))
+        out = pd.concat(frames, ignore_index=True)
+        return out.drop_duplicates(["player_id", "season", "week"], keep="last")
+    except Exception:  # rankings are an extra signal; the model works without them
+        logger.warning("Expert rankings unavailable", exc_info=True)
+        return pd.DataFrame(columns=EXPERT_COLUMNS)
 
 
 # --------------------------------------------------------------------------------------------
@@ -502,6 +681,34 @@ def store_player_bios(players: pd.DataFrame) -> int:
     return len(objs)
 
 
+@transaction.atomic
+def store_depth_charts(depth: pd.DataFrame, seasons: list[int]) -> int:
+    DepthChart.objects.filter(season__in=seasons).delete()
+    rows = [DepthChart(player_id=r.player_id, season=r.season, week=r.week, tier=r.tier) for r in depth.itertuples()]
+    DepthChart.objects.bulk_create(rows, batch_size=5000)
+    return len(rows)
+
+
+@transaction.atomic
+def store_expert_ranks(ranks: pd.DataFrame) -> int:
+    """Upsert ranks. Past weeks are only ever written from pre-game rankings, so nothing is deleted."""
+    rows = [
+        ExpertRank(
+            player_id=r.player_id, season=r.season, week=r.week, ecr=r.ecr,
+            sd=_none_if_nan(r.sd), best=_none_if_nan(r.best), worst=_none_if_nan(r.worst),
+        )
+        for r in ranks.itertuples()
+    ]
+    ExpertRank.objects.bulk_create(
+        rows,
+        update_conflicts=True,
+        unique_fields=["player_id", "season", "week"],
+        update_fields=["ecr", "sd", "best", "worst"],
+        batch_size=5000,
+    )
+    return len(rows)
+
+
 def ingest(seasons: list[int]) -> dict:
     """Download and store everything for the given seasons. Rosters only matter for the latest."""
     latest = max(seasons)
@@ -516,6 +723,12 @@ def ingest(seasons: list[int]) -> dict:
     n_games = store_schedule(schedule)
     n_roster = store_rosters(load_rosters(latest))
     n_inj = store_injuries(load_injuries(seasons), seasons)
-    summary = {"stats": n_stats, "games": n_games, "roster_players": n_roster, "injuries": n_inj}
+    n_depth = store_depth_charts(load_depth_charts(seasons, schedule), seasons)
+    history = len(seasons) > 1 or not ExpertRank.objects.exists()
+    n_ranks = store_expert_ranks(load_expert_ranks(schedule, history=history))
+    summary = {
+        "stats": n_stats, "games": n_games, "roster_players": n_roster, "injuries": n_inj,
+        "depth_charts": n_depth, "expert_ranks": n_ranks,
+    }
     logger.info("Ingested seasons %s: %s", seasons, summary)
     return summary

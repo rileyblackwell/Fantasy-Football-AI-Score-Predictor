@@ -180,3 +180,70 @@ class RefreshLog(models.Model):
     finished_at = models.DateTimeField(null=True)
     success = models.BooleanField(default=False)
     message = models.TextField(blank=True)
+
+
+class DepthChart(models.Model):
+    """A player's depth-chart tier going into a week: 1 = starter, 2 = first backup, and so on.
+
+    Wide receivers count three starters, so the top three WRs are all tier 1. From 2025 on the tier
+    comes from the last depth-chart snapshot taken before the team's kickoff that week.
+    """
+
+    player_id = models.CharField(max_length=20)
+    season = models.PositiveSmallIntegerField()
+    week = models.PositiveSmallIntegerField()
+    tier = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["player_id", "season", "week"], name="uniq_depth_week")]
+        indexes = [models.Index(fields=["season", "week"])]
+
+
+class ExpertRank(models.Model):
+    """FantasyPros expert consensus ranking (ECR) at the player's position, published before the week's games."""
+
+    player_id = models.CharField(max_length=20)
+    season = models.PositiveSmallIntegerField()
+    week = models.PositiveSmallIntegerField()
+    ecr = models.FloatField(help_text="Average expert rank at the position (1 = best).")
+    sd = models.FloatField(null=True)
+    best = models.FloatField(null=True)
+    worst = models.FloatField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["player_id", "season", "week"], name="uniq_expert_rank_week")]
+        indexes = [models.Index(fields=["season", "week"])]
+
+
+class ShadowPrediction(models.Model):
+    """A projection from a challenger model that runs alongside the live one but is never shown on the site.
+
+    Shadow projections are kept, like live ones, so the challenger can be graded on real games before it
+    is promoted.
+    """
+
+    player_id = models.CharField(max_length=20)
+    model_name = models.CharField(max_length=40)
+    season = models.PositiveSmallIntegerField()
+    week = models.PositiveSmallIntegerField()
+    points_ppr = models.FloatField()
+    points_std = models.FloatField()
+    created_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["player_id", "model_name", "season", "week"], name="uniq_shadow_week")
+        ]
+        indexes = [models.Index(fields=["season", "week"])]
+
+
+class ModelReport(models.Model):
+    """The weekly weakness report: where graded projections keep missing, and how the challenger is doing."""
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    season = models.PositiveSmallIntegerField()
+    through_week = models.PositiveSmallIntegerField()
+    report = models.JSONField()
+
+    class Meta:
+        get_latest_by = "created_at"

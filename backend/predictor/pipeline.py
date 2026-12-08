@@ -9,8 +9,19 @@ from django.db import transaction
 from django.db.models import Max, Min
 
 from .features import build_features
-from .modeling import TrainedModels, evaluate, train
-from .models import POSITIONS, Game, InjuryReport, ModelRun, Player, Prediction, WeeklyStat
+from .modeling import CHALLENGER, TrainedModels, evaluate, train
+from .models import (
+    POSITIONS,
+    DepthChart,
+    ExpertRank,
+    Game,
+    InjuryReport,
+    ModelRun,
+    Player,
+    Prediction,
+    ShadowPrediction,
+    WeeklyStat,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +47,31 @@ def players_frame() -> pd.DataFrame:
 
 def injuries_frame() -> pd.DataFrame:
     return pd.DataFrame.from_records(InjuryReport.objects.values(*INJURY_FIELDS), columns=INJURY_FIELDS)
+
+
+DEPTH_FIELDS = ["player_id", "season", "week", "tier"]
+EXPERT_FIELDS = ["player_id", "season", "week", "ecr", "sd", "best", "worst"]
+
+
+def depth_frame() -> pd.DataFrame:
+    return pd.DataFrame.from_records(DepthChart.objects.values(*DEPTH_FIELDS), columns=DEPTH_FIELDS)
+
+
+def ranks_frame() -> pd.DataFrame:
+    return pd.DataFrame.from_records(ExpertRank.objects.values(*EXPERT_FIELDS), columns=EXPERT_FIELDS)
+
+
+def feature_frame(stats: pd.DataFrame, upcoming: pd.DataFrame | None = None) -> pd.DataFrame:
+    """The full feature frame from everything in the database, plus ``upcoming`` rows to project."""
+    return build_features(
+        stats,
+        games_frame(),
+        upcoming,
+        players=players_frame(),
+        injuries=injuries_frame(),
+        depth=depth_frame(),
+        ranks=ranks_frame(),
+    )
 
 
 def games_frame() -> pd.DataFrame:
@@ -113,7 +149,6 @@ def _prediction_objects(frame: pd.DataFrame, preds: pd.DataFrame, run: ModelRun,
 def run_pipeline(num_rounds: int | None = None) -> ModelRun:
     kwargs = {"num_rounds": num_rounds} if num_rounds else {}
     stats = stats_frame()
-    games = games_frame()
     if stats.empty:
         raise RuntimeError("No stats in the database; run ingest first")
 
@@ -121,11 +156,14 @@ def run_pipeline(num_rounds: int | None = None) -> ModelRun:
     tw = target_week()
     season, week = tw if tw else (latest_season, int(stats.loc[stats["season"] == latest_season, "week"].max()))
     upcoming = upcoming_rows(season, week, stats) if tw else None
-    frame = build_features(stats, games, upcoming, players=players_frame(), injuries=injuries_frame())
+    frame = feature_frame(stats, upcoming)
 
     # 1. Honest accuracy estimate: train on earlier seasons, score the most recent complete season.
     complete_seasons = sorted(s for s in frame["season"].unique() if s < season)
     metrics = evaluate(frame, complete_seasons[-1], **kwargs) if len(complete_seasons) >= 2 else {}
+    if CHALLENGER is not None and metrics:
+        challenger_metrics = evaluate(frame, complete_seasons[-1], spec=CHALLENGER, **kwargs)
+        metrics["challenger"] = {"name": CHALLENGER.name, **challenger_metrics}
 
     # 2. Backtest for the current season: a model that never saw this season projects each played week.
     current = frame[(frame["season"] == season) & frame["is_played"].astype(bool)]
@@ -133,6 +171,8 @@ def run_pipeline(num_rounds: int | None = None) -> ModelRun:
 
     # 3. Final model on everything played so far, used for the upcoming week, with score ranges.
     final = train(frame[frame["is_played"].astype(bool)], with_ranges=True, **kwargs)
+    # 4. Challenger (shadow) model: projects the same week, stored apart and never shown.
+    challenger = train(frame[frame["is_played"].astype(bool)], spec=CHALLENGER, **kwargs) if CHALLENGER else None
     last_played = frame[frame["is_played"].astype(bool)].sort_values(["season", "week"]).iloc[-1]
 
     with transaction.atomic():
@@ -157,6 +197,8 @@ def run_pipeline(num_rounds: int | None = None) -> ModelRun:
                 season=season, week=week, is_backtest=False, player_id__in=list(to_predict["player_id"])
             ).delete()
             objs += _prediction_objects(to_predict, final.predict(to_predict), run, backtest=False)
+            if challenger is not None:
+                _store_shadow(to_predict, challenger, season, week)
         if backtest_models is not None and len(current):
             live = set(
                 Prediction.objects.filter(season=season, is_backtest=False).values_list("player_id", "week")
@@ -174,6 +216,25 @@ def run_pipeline(num_rounds: int | None = None) -> ModelRun:
         run.pk, final.training_rows, final.training_seconds, len(objs), metrics,
     )
     return run
+
+
+def _store_shadow(to_predict: pd.DataFrame, challenger: TrainedModels, season: int, week: int) -> None:
+    """Replace the challenger's projections for players who haven't played yet this week. Like live
+    projections, shadow projections for games already played are kept so the challenger can be graded."""
+    preds = challenger.predict(to_predict)
+    ShadowPrediction.objects.filter(
+        model_name=CHALLENGER.name, season=season, week=week, player_id__in=list(to_predict["player_id"])
+    ).delete()
+    ShadowPrediction.objects.bulk_create(
+        [
+            ShadowPrediction(
+                player_id=pid, model_name=CHALLENGER.name, season=season, week=week,
+                points_ppr=float(p["ppr"]), points_std=float(p["std"]),
+            )
+            for pid, (_, p) in zip(to_predict["player_id"], preds.iterrows())
+        ],
+        batch_size=2000,
+    )
 
 
 def load_latest_models() -> TrainedModels | None:
