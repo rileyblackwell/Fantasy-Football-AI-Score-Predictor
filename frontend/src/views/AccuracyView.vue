@@ -27,6 +27,14 @@ const edge = computed(() => {
   if (!o?.baseline_mae) return null
   return (1 - o.mae / o.baseline_mae) * 100
 })
+// Weeks where our average miss beat the last-3-game baseline.
+const beatBaseline = computed(() => {
+  const weeks = (data.value?.weeks ?? []).filter((w) => w.baseline_mae != null && w.games > 0)
+  return { won: weeks.filter((w) => w.mae < (w.baseline_mae ?? 0)).length, total: weeks.length }
+})
+function positionEdge(m: { mae: number; baseline_mae: number | null }) {
+  return m.baseline_mae ? (1 - m.mae / m.baseline_mae) * 100 : null
+}
 const maxWeekMae = computed(() => Math.max(1, ...(data.value?.weeks ?? []).flatMap((w) => [w.mae, w.baseline_mae ?? 0])))
 
 // Repeated class lists, kept here so the template stays readable.
@@ -52,6 +60,11 @@ function inProgress(week: number) {
     <PageHero :eyebrow="`${data?.season ?? ''} season · PPR`">
       <template #title>The <span>scorecard</span></template>
       <p>
+        <template v-if="overall?.baseline_mae && beatBaseline.total">
+          {{ beatBaseline.total }} weeks in, the model has beaten the last-3-game baseline in
+          <strong>{{ beatBaseline.won === beatBaseline.total ? 'every single week' : `${beatBaseline.won} of them` }}</strong>,
+          missing by {{ overall.mae.toFixed(2) }} points on average against {{ overall.baseline_mae.toFixed(2) }}.
+        </template>
         Every projection we publish is saved, then graded against the real box score. No cherry-picking: this is how
         close the model has been, week by week.
       </p>
@@ -166,6 +179,7 @@ function inProgress(week: number) {
                 <th class="text-right">Avg miss</th>
                 <th class="text-right max-tab:hidden">Within 5 pts</th>
                 <th class="text-right">Last-3 avg miss</th>
+                <th class="max-tab:hidden">Edge vs. baseline</th>
               </tr>
             </thead>
             <tbody>
@@ -178,6 +192,23 @@ function inProgress(week: number) {
                 <td class="text-right"><strong>±{{ m.mae.toFixed(2) }}</strong></td>
                 <td class="text-right max-tab:hidden">{{ (m.within_5 * 100).toFixed(0) }}%</td>
                 <td class="text-right text-muted">{{ m.baseline_mae ? `±${m.baseline_mae.toFixed(2)}` : '–' }}</td>
+                <td class="max-tab:hidden">
+                  <span v-if="positionEdge(m) !== null" class="flex items-center gap-2.5">
+                    <span class="h-1.5 w-[120px] rounded-full bg-surface-3">
+                      <span
+                        class="block h-1.5 rounded-full"
+                        :class="(positionEdge(m) ?? 0) > 0 ? 'bg-bar' : 'bg-bad'"
+                        :style="{ width: `${Math.min(100, Math.abs(positionEdge(m) ?? 0) * 4)}%` }"
+                      />
+                    </span>
+                    <span
+                      class="text-[13px] font-semibold"
+                      :class="(positionEdge(m) ?? 0) > 0 ? 'text-good' : 'text-bad'"
+                      >{{ (positionEdge(m) ?? 0) > 0 ? '+' : '' }}{{ (positionEdge(m) ?? 0).toFixed(0) }}%</span
+                    >
+                  </span>
+                  <span v-else class="text-muted">–</span>
+                </td>
               </tr>
             </tbody>
           </table>

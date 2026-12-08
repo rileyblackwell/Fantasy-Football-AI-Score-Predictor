@@ -24,16 +24,16 @@ watch(scoring, (value) => {
 })
 
 export type Theme = 'system' | 'light' | 'dark'
-const THEME_ORDER: Theme[] = ['system', 'light', 'dark']
+const THEME_ORDER: Theme[] = ['dark', 'light', 'system']
 
 function readTheme(): Theme {
   try {
     const saved = localStorage.getItem('theme')
-    if (saved === 'light' || saved === 'dark') return saved
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved
   } catch {
     /* storage unavailable */
   }
-  return 'system'
+  return 'dark'
 }
 
 function applyTheme(value: Theme) {
@@ -42,15 +42,14 @@ function applyTheme(value: Theme) {
   else document.documentElement.dataset.theme = value
 }
 
-/** Site color theme: follows OS preference by default, or can be pinned to light or dark. */
+/** Site color theme: dark by default; can be switched to light or to follow the OS. */
 export const theme = ref<Theme>(readTheme())
 applyTheme(theme.value)
 
 watch(theme, (value) => {
   applyTheme(value)
   try {
-    if (value === 'system') localStorage.removeItem('theme')
-    else localStorage.setItem('theme', value)
+    localStorage.setItem('theme', value)
   } catch {
     /* storage unavailable */
   }
