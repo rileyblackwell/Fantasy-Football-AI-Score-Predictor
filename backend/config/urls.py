@@ -9,6 +9,7 @@ urlpatterns = [
     path("api/summary", views.summary),
     path("api/predictions", views.predictions),
     path("api/accuracy", views.accuracy),
+    path("api/model-report", views.model_report),
     path("api/players/<str:player_id>", views.player_detail),
     path("api/rest-of-season", rest_of_season.rest_of_season),
     path("api/waivers", waivers.waivers),

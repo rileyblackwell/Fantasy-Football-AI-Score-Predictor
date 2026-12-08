@@ -92,12 +92,15 @@ def weekly_stats(games: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
 
 def populate_db(seasons=(2023, 2024, 2025), weeks=6, played_through=(2025, 3)):
     """Fill the test database; returns (games, stats) frames."""
-    from predictor.ingest import store_schedule, store_weekly_stats
+    from predictor.ingest import store_depth_charts, store_schedule, store_weekly_stats
 
     games = schedule(seasons, weeks, played_through)
     stats = weekly_stats(games)
     store_weekly_stats(stats, list(seasons))
     store_schedule(games)
+    # Everyone starts; a refresh only does a full reload when depth charts are missing.
+    depth = stats[stats["position"] != "DST"][["player_id", "season", "week"]].assign(tier=1)
+    store_depth_charts(depth, list(seasons))
     Player.objects.update(roster_status="ACT")
     assert WeeklyStat.objects.exists() and Game.objects.exists()
     return games, stats

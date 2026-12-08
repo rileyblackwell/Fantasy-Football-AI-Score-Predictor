@@ -1,0 +1,48 @@
+name: Model eval gate
+
+# Backtests the champion model (and the challenger, if one is set) on the last 5 seasons whenever the
+# model, its features or its data loading change. A challenger has to beat the champion to pass, and
+# the champion must not get worse than its recorded baseline. Runs on GitHub, so it costs nothing on Railway.
+on:
+  pull_request:
+    paths:
+      - backend/predictor/features.py
+      - backend/predictor/modeling.py
+      - backend/predictor/pipeline.py
+      - backend/predictor/ingest.py
+      - backend/predictor/evaluation.py
+      - backend/predictor/eval_baseline.json
+      - backend/requirements.txt
+      - .github/workflows/model-eval.yml
+  workflow_dispatch:
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - name: Load every season from nflverse into a scratch database
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///${{ runner.temp }}/eval.sqlite3
+        run: |
+          python manage.py migrate --verbosity 0
+          python manage.py ingest --full
+      - name: Run the eval gate
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///${{ runner.temp }}/eval.sqlite3
+        run: python manage.py evaluate_models --summary "$GITHUB_STEP_SUMMARY" --json "${{ runner.temp }}/eval.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-result
+          path: ${{ runner.temp }}/eval.json
+          if-no-files-found: ignore

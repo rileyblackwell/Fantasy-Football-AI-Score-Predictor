@@ -14,7 +14,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from .features import CATEGORICAL_FEATURES, FEATURES
+from .features import CATEGORICAL_FEATURES, DEPTH_FEATURES, EXPERT_FEATURES, FEATURES
 from .models import POSITIONS
 
 TARGETS = {"ppr": "fantasy_points_ppr", "std": "fantasy_points_std"}
@@ -37,6 +37,21 @@ PARAMS = {
     "seed": 7,
 }
 NUM_ROUNDS = 500
+
+
+@dataclass(frozen=True)
+class ModelSpec:
+    """A model recipe: a name and the features it trains on. The champion projects what the site shows; a
+    challenger (when set) runs in the shadow, and is promoted only after it passes the eval gate
+    (``manage.py evaluate_models``) and wins on real games."""
+
+    name: str
+    features: tuple[str, ...]
+
+
+CHAMPION = ModelSpec("v1", tuple(FEATURES))
+# Adds depth-chart role and expert consensus ranks. Passed the eval gate in Dec 2026; shadowing weeks 14-15.
+CHALLENGER: ModelSpec | None = ModelSpec("v2-depth-ecr", tuple(FEATURES + DEPTH_FEATURES + EXPERT_FEATURES))
 
 # Score ranges: two quantile boosters per scoring format give the 10th and 90th percentile outcome, so
 # about 8 weeks in 10 land inside the range. Tested out of sample on 2025 and 2026: ~78% of actual
@@ -65,6 +80,11 @@ def consistency(projection: float | None, floor: float | None, ceiling: float | 
     return "boom_bust"
 
 
+def _predict(booster: lgb.Booster, frame: pd.DataFrame) -> np.ndarray:
+    """Predict with the features the booster was trained on, so older stored models keep working."""
+    return booster.predict(frame[booster.feature_name()])
+
+
 @dataclass
 class TrainedModels:
     boosters: dict[str, lgb.Booster]
@@ -80,15 +100,14 @@ class TrainedModels:
     def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
         """Projections per format ("ppr", "half", "std"), plus "floor_<fmt>" and "ceiling_<fmt>" when the
         model has ranges. A range always contains its projection and never drops below zero."""
-        X = frame[FEATURES]
         out = pd.DataFrame(index=frame.index)
         for fmt, booster in self.boosters.items():
-            out[fmt] = np.clip(booster.predict(X), 0, None)
+            out[fmt] = np.clip(_predict(booster, frame), 0, None)
         out["half"] = (out["ppr"] + out["std"]) / 2
         if self.has_ranges:
             for fmt in TARGETS:
-                low = np.clip(self.range_boosters[f"{fmt}_q10"].predict(X), 0, None)
-                high = self.range_boosters[f"{fmt}_q90"].predict(X)
+                low = np.clip(_predict(self.range_boosters[f"{fmt}_q10"], frame), 0, None)
+                high = _predict(self.range_boosters[f"{fmt}_q90"], frame)
                 out[f"floor_{fmt}"] = np.minimum(low, out[fmt])
                 out[f"ceiling_{fmt}"] = np.maximum(high, out[fmt])
             out["floor_half"] = (out["floor_ppr"] + out["floor_std"]) / 2
@@ -119,8 +138,14 @@ def training_rows(frame: pd.DataFrame) -> pd.DataFrame:
     return rows.dropna(subset=list(TARGETS.values()))
 
 
-def train(frame: pd.DataFrame, num_rounds: int = NUM_ROUNDS, with_ranges: bool = False) -> TrainedModels:
+def train(
+    frame: pd.DataFrame,
+    num_rounds: int = NUM_ROUNDS,
+    with_ranges: bool = False,
+    spec: ModelSpec = CHAMPION,
+) -> TrainedModels:
     """Train the projection boosters, and with ``with_ranges`` the 10th/90th percentile boosters too."""
+    features = list(spec.features)
     rows = training_rows(frame)
     if rows.empty:
         raise ValueError("No training rows available")
@@ -128,7 +153,7 @@ def train(frame: pd.DataFrame, num_rounds: int = NUM_ROUNDS, with_ranges: bool =
 
     def dataset(target: str) -> lgb.Dataset:
         return lgb.Dataset(
-            rows[FEATURES], label=rows[target], categorical_feature=CATEGORICAL_FEATURES, free_raw_data=True
+            rows[features], label=rows[target], categorical_feature=CATEGORICAL_FEATURES, free_raw_data=True
         )
 
     boosters, ranges = {}, {}
@@ -146,13 +171,15 @@ def baseline(frame: pd.DataFrame) -> pd.Series:
     return frame["ppr_season_avg"].fillna(frame["ppr_last5"]).fillna(frame["ppr_prev_season_avg"])
 
 
-def evaluate(frame: pd.DataFrame, holdout_season: int, num_rounds: int = NUM_ROUNDS) -> dict:
+def evaluate(
+    frame: pd.DataFrame, holdout_season: int, num_rounds: int = NUM_ROUNDS, spec: ModelSpec = CHAMPION
+) -> dict:
     """Train on seasons before ``holdout_season`` and score PPR predictions on that whole season."""
     train_frame = frame[frame["season"] < holdout_season]
     test = training_rows(frame[frame["season"] == holdout_season])
     if training_rows(train_frame).empty or test.empty:
         return {}
-    models = train(train_frame, num_rounds=num_rounds)
+    models = train(train_frame, num_rounds=num_rounds, spec=spec)
     test = test.assign(pred=models.predict(test)["ppr"].values, base=baseline(test).values)
     test = test.dropna(subset=["base"])
 

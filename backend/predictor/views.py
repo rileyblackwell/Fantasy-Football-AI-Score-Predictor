@@ -6,7 +6,18 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from .modeling import consistency
-from .models import POSITIONS, Game, InjuryReport, ModelRun, Player, Prediction, RefreshLog, Team, WeeklyStat
+from .models import (
+    POSITIONS,
+    Game,
+    InjuryReport,
+    ModelReport,
+    ModelRun,
+    Player,
+    Prediction,
+    RefreshLog,
+    Team,
+    WeeklyStat,
+)
 
 SCORING = {"ppr": "points_ppr", "half": "points_half", "std": "points_std"}
 
@@ -217,6 +228,18 @@ def within_5(projected: float, actual: float) -> bool:
     Compared at one decimal, as the site shows the numbers, so the scorecard agrees with the check marks.
     """
     return abs(round(actual * 10) - round(projected * 10)) <= 50
+
+
+@api_view(["GET"])
+def model_report(request):
+    """The latest weekly weakness report: groups the model keeps missing, and the shadow challenger's record."""
+    report = ModelReport.objects.order_by("-created_at").first()
+    if report is None:
+        return Response({"season": None, "through_week": None, "report": None})
+    return Response(
+        {"season": report.season, "through_week": report.through_week, "created_at": report.created_at,
+         "report": report.report}
+    )
 
 
 @api_view(["GET"])

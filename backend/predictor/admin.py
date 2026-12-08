@@ -1,6 +1,19 @@
 from django.contrib import admin
 
-from .models import Team, Game, InjuryReport, ModelRun, Player, Prediction, RefreshLog, WeeklyStat
+from .models import (
+    DepthChart,
+    ExpertRank,
+    Game,
+    InjuryReport,
+    ModelReport,
+    ModelRun,
+    Player,
+    Prediction,
+    RefreshLog,
+    ShadowPrediction,
+    Team,
+    WeeklyStat,
+)
 
 
 @admin.register(Player)
@@ -40,3 +53,29 @@ class RefreshLogAdmin(admin.ModelAdmin):
 admin.site.register(Game)
 admin.site.register(InjuryReport)
 admin.site.register(Team)
+
+
+@admin.register(DepthChart)
+class DepthChartAdmin(admin.ModelAdmin):
+    list_display = ("player_id", "season", "week", "tier")
+    list_filter = ("season",)
+    search_fields = ("player_id",)
+
+
+@admin.register(ExpertRank)
+class ExpertRankAdmin(admin.ModelAdmin):
+    list_display = ("player_id", "season", "week", "ecr", "sd")
+    list_filter = ("season",)
+    search_fields = ("player_id",)
+
+
+@admin.register(ShadowPrediction)
+class ShadowPredictionAdmin(admin.ModelAdmin):
+    list_display = ("player_id", "model_name", "season", "week", "points_ppr")
+    list_filter = ("model_name", "season", "week")
+    search_fields = ("player_id",)
+
+
+@admin.register(ModelReport)
+class ModelReportAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "season", "through_week")

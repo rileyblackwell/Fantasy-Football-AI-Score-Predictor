@@ -83,6 +83,12 @@ FEATURES = [
 ]
 CATEGORICAL_FEATURES = ["position_code"]
 
+# Role on the depth chart going into the week (1 = starter; WRs three per tier), last game's tier, and the
+# change between them, which catches a promotion or demotion before snap counts do.
+DEPTH_FEATURES = ["depth_tier", "depth_tier_prev", "depth_change"]
+# FantasyPros expert consensus rank at the position for the week (2020 on), with the experts' spread.
+EXPERT_FEATURES = ["ecr", "ecr_sd", "ecr_best", "ecr_worst"]
+
 
 def team_games(games: pd.DataFrame) -> pd.DataFrame:
     """Turn one row per game into one row per team-game, with Vegas-implied team totals."""
@@ -222,12 +228,39 @@ def _career_features(df: pd.DataFrame, players: pd.DataFrame | None) -> pd.DataF
     return df.drop(columns=["birth_date", "rookie_season"])
 
 
+def _depth_and_expert_features(df: pd.DataFrame, depth: pd.DataFrame | None, ranks: pd.DataFrame | None) -> pd.DataFrame:
+    """Depth-chart tier and expert consensus rank for the week (both published before kickoff)."""
+    keys = ["player_id", "season", "week"]
+    if depth is not None and not depth.empty:
+        d = depth[keys + ["tier"]].rename(columns={"tier": "depth_tier"}).astype({"season": int, "week": int})
+        df = df.merge(d.drop_duplicates(keys), on=keys, how="left")
+    else:
+        df["depth_tier"] = np.nan
+    df["depth_tier"] = df["depth_tier"].astype(float)
+    df = df.sort_values(["player_id", "t"])
+    df["depth_tier_prev"] = df.groupby("player_id", sort=False)["depth_tier"].shift(1)
+    df["depth_change"] = df["depth_tier"] - df["depth_tier_prev"]
+    if ranks is not None and not ranks.empty:
+        r = ranks[keys + ["ecr", "sd", "best", "worst"]].rename(
+            columns={"sd": "ecr_sd", "best": "ecr_best", "worst": "ecr_worst"}
+        ).astype({"season": int, "week": int})
+        df = df.merge(r.drop_duplicates(keys), on=keys, how="left")
+    else:
+        for col in EXPERT_FEATURES:
+            df[col] = np.nan
+    for col in EXPERT_FEATURES:
+        df[col] = df[col].astype(float)
+    return df
+
+
 def build_features(
     stats: pd.DataFrame,
     games: pd.DataFrame,
     upcoming: pd.DataFrame | None = None,
     players: pd.DataFrame | None = None,
     injuries: pd.DataFrame | None = None,
+    depth: pd.DataFrame | None = None,
+    ranks: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Build the feature frame.
 
@@ -235,8 +268,9 @@ def build_features(
     ``upcoming`` optionally holds rows to predict, with columns player_id, season, week, team,
     opponent, position. Their fantasy points are NaN in the output.
     ``players`` optionally holds birth_date, rookie_season and draft_pick per player_id, and
-    ``injuries`` the weekly injury report (player_id, season, week, status). Without them those
-    features are left empty and the model works from the rest.
+    ``injuries`` the weekly injury report (player_id, season, week, status), ``depth`` the depth-chart
+    tier per player-week and ``ranks`` the expert consensus ranks (ecr, sd, best, worst). Without them
+    those features are left empty and the model works from the rest.
     """
     played = stats.copy()
     played["is_played"] = True
@@ -331,6 +365,7 @@ def build_features(
 
     df = _injury_features(df, played, injuries)
     df = _career_features(df, players)
+    df = _depth_and_expert_features(df, depth, ranks)
 
     df["position_code"] = df["position"].map(POSITION_CODES).astype(float)
     df["fantasy_points_half"] = (df["fantasy_points_ppr"] + df["fantasy_points_std"]) / 2
