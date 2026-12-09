@@ -49,9 +49,10 @@ class ModelSpec:
     features: tuple[str, ...]
 
 
-CHAMPION = ModelSpec("v1", tuple(FEATURES))
-# Adds depth-chart role and expert consensus ranks. Passed the eval gate in Dec 2026; shadowing weeks 14-15.
-CHALLENGER: ModelSpec | None = ModelSpec("v2-depth-ecr", tuple(FEATURES + DEPTH_FEATURES + EXPERT_FEATURES))
+# v2 adds depth-chart role and expert consensus ranks to v1's features. Promoted Dec 2026 after beating v1
+# in every backtest season, 2022-2026 (average MAE 4.291 -> 4.242).
+CHAMPION = ModelSpec("v2-depth-ecr", tuple(FEATURES + DEPTH_FEATURES + EXPERT_FEATURES))
+CHALLENGER: ModelSpec | None = None
 
 # Score ranges: two quantile boosters per scoring format give the 10th and 90th percentile outcome, so
 # about 8 weeks in 10 land inside the range. Tested out of sample on 2025 and 2026: ~78% of actual

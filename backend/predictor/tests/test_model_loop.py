@@ -15,7 +15,8 @@ from predictor.ingest import (
     store_depth_charts,
     store_expert_ranks,
 )
-from predictor.modeling import CHALLENGER
+from predictor.features import FEATURES
+from predictor.modeling import CHAMPION, ModelSpec
 from predictor.models import DepthChart, ExpertRank, ModelReport, Prediction, ShadowPrediction, WeeklyStat
 from predictor.pipeline import run_pipeline
 from predictor.report import build_report, find_weaknesses
@@ -175,13 +176,21 @@ class EvalGateTests(TestCase):
         self.assertAlmostEqual(rank_correlation(perfect, "pred", include), 1.0)
 
 
+CHALLENGER = ModelSpec("test-challenger", tuple(FEATURES))
+
+
 class ShadowAndReportTests(TestCase):
     def setUp(self):
         populate_db(weeks=8, played_through=(2025, 6))
+        patcher = mock.patch("predictor.pipeline.CHALLENGER", CHALLENGER)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_champion_is_v2(self):
+        self.assertEqual(CHAMPION.name, "v2-depth-ecr")
 
     def test_pipeline_stores_shadow_projections_for_the_target_week(self):
         run_pipeline(num_rounds=5)
-        self.assertIsNotNone(CHALLENGER)
         shadow = ShadowPrediction.objects.filter(season=2025, week=7)
         self.assertEqual(shadow.count(), Prediction.objects.filter(season=2025, week=7).count())
         self.assertEqual(set(shadow.values_list("model_name", flat=True)), {CHALLENGER.name})
@@ -233,3 +242,26 @@ class ShadowAndReportTests(TestCase):
         data = self.client.get("/api/model-report").json()
         self.assertEqual(data["season"], 2025)
         self.assertIn("weaknesses", data["report"])
+
+
+class PromotionRetrainTests(TestCase):
+    def test_deploy_retrains_once_after_a_promotion(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from predictor.models import ModelRun
+
+        populate_db()
+        run_pipeline(num_rounds=5)
+        ModelRun.objects.update(features=list(FEATURES))  # as if trained by the previous champion
+        with (
+            mock.patch("predictor.management.commands.refresh.ingest", return_value={}) as ingest,
+            mock.patch("predictor.management.commands.refresh.current_season", return_value=2025),
+        ):
+            call_command("refresh", "--if-empty", stdout=StringIO())
+            ingest.assert_called_once_with([2025])
+            self.assertEqual(ModelRun.objects.latest().features, list(CHAMPION.features))
+            out = StringIO()
+            call_command("refresh", "--if-empty", stdout=out)
+        self.assertIn("skipping", out.getvalue())
