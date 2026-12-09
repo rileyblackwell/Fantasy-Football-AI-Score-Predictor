@@ -29,7 +29,8 @@ The original scraper and PyTorch notebook live in [`legacy/`](legacy/) for refer
    - trains the final model on everything and projects the next unplayed week for active rostered players.
 5. A **challenger** model (`CHALLENGER` in `modeling.py`) can run in the shadow: it projects the same week, its
    projections are stored in `ShadowPrediction` and never shown, and it is graded against the live model on real
-   games. Today's challenger, `v2-depth-ecr`, adds depth-chart role and expert consensus ranks.
+   games. The current champion, `v2-depth-ecr` (promoted Dec 2026), adds depth-chart role and expert consensus ranks
+   to the original features; no challenger is running right now.
 6. Projections published before kickoff are never overwritten, so the Scorecard page (`/api/accuracy`) grades what the site actually showed.
 7. Trained models are stored in Postgres (`ModelRun.boosters`), so nothing depends on the container's disk.
 8. The Trade Analyzer (`/api/rest-of-season`, `rest_of_season.py`) turns the upcoming week's projections into

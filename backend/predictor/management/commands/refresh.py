@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from predictor.ingest import current_season, ingest
+from predictor.modeling import CHAMPION
 from predictor.models import DepthChart, ModelRun, RefreshLog, WeeklyStat
 from predictor.pipeline import run_pipeline
 from predictor.report import build_report
@@ -31,6 +32,13 @@ def needs_ranges() -> bool:
     return latest is not None and "ppr_q90" not in (latest.boosters or {})
 
 
+def needs_new_champion() -> bool:
+    """True when the latest model was trained on other features than the champion's (after a promotion),
+    so a deploy retrains once instead of waiting for the next daily run."""
+    latest = ModelRun.objects.order_by("-created_at").first()
+    return latest is not None and list(latest.features or []) != list(CHAMPION.features)
+
+
 class Command(BaseCommand):
     help = (
         "Scheduled job: pull the latest nflverse data, retrain and write predictions. "
@@ -44,7 +52,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, if_empty=False, **options):
         full_load = needs_full_load()
-        if if_empty and ModelRun.objects.exists() and not full_load and not needs_ranges():
+        if if_empty and ModelRun.objects.exists() and not full_load and not needs_ranges() and not needs_new_champion():
             self.stdout.write("Data already loaded; skipping refresh.")
             return
         log = RefreshLog.objects.create()
