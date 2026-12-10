@@ -1,4 +1,3 @@
-import logging
 import time
 import traceback
 
@@ -10,9 +9,6 @@ from predictor.ingest import current_season, ingest
 from predictor.modeling import CHAMPION
 from predictor.models import DepthChart, ModelRun, RefreshLog, WeeklyStat
 from predictor.pipeline import run_pipeline
-from predictor.report import build_report
-
-logger = logging.getLogger(__name__)
 
 
 def needs_full_load() -> bool:
@@ -65,10 +61,9 @@ class Command(BaseCommand):
                 seasons = [latest]
             summary = ingest(seasons)
             run = run_pipeline()
-            report_note = _weekly_report(run.metrics.get("target_season"))
             log.message = (
                 f"Seasons {seasons[0]}-{seasons[-1]}: {summary}. Model run {run.pk} trained on "
-                f"{run.training_rows} rows in {run.training_seconds}s. {report_note} "
+                f"{run.training_rows} rows in {run.training_seconds}s. "
                 f"Total {time.perf_counter() - start:.1f}s."
             )
             log.success = True
@@ -80,16 +75,3 @@ class Command(BaseCommand):
             log.save()
         self.stdout.write(self.style.SUCCESS(log.message))
 
-
-def _weekly_report(season: int | None) -> str:
-    """Rebuild the weakness report. It is a diagnostic, so a failure here never fails the refresh."""
-    if season is None:
-        return "No report."
-    try:
-        report = build_report(int(season))
-    except Exception:
-        logger.exception("Weakness report failed")
-        return "Report failed."
-    if report is None:
-        return "No graded games to report on yet."
-    return f"Report through week {report.through_week}: {len(report.report['weaknesses'])} weak spot(s) flagged."

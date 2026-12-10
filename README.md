@@ -49,7 +49,7 @@ A model change ships only when it is proven better:
    gets worse than its recorded baseline (`predictor/eval_baseline.json`). The **Model eval gate** GitHub Actions
    workflow runs it on every pull request that touches the model, at no cost to Railway.
 2. **Shadow weeks.** A challenger that passes runs in the shadow for at least two weeks.
-3. **Weekly weakness report.** After every refresh, `report.py` slices this season's graded projections by
+3. **Weakness report (paused).** Not run on a schedule while the model is frozen. Run `python manage.py model_report` by hand to rebuild it. `report.py` slices this season's graded projections by
    position, projected tier, hot or cold streak, career stage, injury status, home or away and team, and flags any
    group missed by 1+ point on the same side in each of the last 4 weeks (40+ games). It also compares the shadow
    challenger with the live model. Read it at `/api/model-report` or with `python manage.py model_report`.
