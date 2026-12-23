@@ -24,8 +24,8 @@ import StadiumHero from '../components/StadiumHero'
 import StateMessage from '../components/StateMessage'
 import TeamLogo from '../components/TeamLogo'
 
-const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
-const badge = 'rounded-full px-2.5 py-[3px] text-[11px] font-extrabold tracking-[0.08em] uppercase'
+const statLabel = 'text-[13px] font-medium text-muted'
+const badge = 'rounded-full px-2.5 py-[3px] text-[13px] font-bold'
 const BADGES = {
   start: ['Start', 'bg-accent text-on-accent'],
   sit: ['Sit', 'bg-surface-3 text-muted'],
@@ -138,7 +138,8 @@ export default function StartSitView() {
     <section>
       {playing.length ? (
         <StadiumHero title="Start or sit" players={[...playing].sort((a, b) => b.projected - a.projected)} mode="duel">
-          Week {current.week}, {SCORING_NAMES[scoring]} scoring. The closer a player stands, the more points we project.
+          Week {current.week}, {SCORING_NAMES[scoring]} scoring.{' '}
+          <span className="max-tab:hidden">The closer a player stands, the more points we project.</span>
         </StadiumHero>
       ) : (
         <PageHero
@@ -279,7 +280,7 @@ export default function StartSitView() {
                     teamAbbr={verdict.start.team}
                     size={44}
                   />
-                  <div className="font-display text-[32px] leading-none font-extrabold tracking-[-0.01em] uppercase max-tab:text-[26px]">
+                  <div className="font-display text-[32px] leading-none font-bold max-tab:text-[26px]">
                     {verdict.start.name}
                   </div>
                 </div>
@@ -345,7 +346,7 @@ export default function StartSitView() {
             {cards.map((card) => (
               <article
                 className={clsx(
-                  'card card-interactive flex flex-col overflow-hidden',
+                  'card team-edge card-interactive flex flex-col overflow-hidden',
                   status(card.id) === 'start'
                     ? 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent-soft)_38%,var(--surface)),var(--surface)_45%)]! shadow-card-hover!'
                     : '',
@@ -357,7 +358,6 @@ export default function StartSitView() {
                   } as CSSProperties
                 }
               >
-                <div className="h-1.5 bg-(--team)" />
                 <div className="flex flex-1 flex-col px-5 pt-4 pb-5 max-tab:px-4">
                   <div className="flex items-center justify-between">
                     {badgeFor(card.id) ? (
@@ -407,7 +407,7 @@ export default function StartSitView() {
                       {card.bye ? (
                         <div
                           className={clsx(
-                            'mt-2 self-start rounded-sm px-[6px] py-px text-[11px] font-extrabold tracking-[0.03em] uppercase',
+                            'mt-2 self-start rounded-sm px-[6px] py-px text-[11px] font-extrabold tracking-[0.03em]',
                             card.bye.soon ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted',
                           )}
                           title={card.bye.title}

@@ -93,14 +93,14 @@ export default function PlayerPicker({
         onKeyDown={onKeydown}
       />
       <ul
-        className="card absolute inset-x-0 top-[calc(100%+6px)] z-30 m-0 max-h-[340px] list-none overflow-y-auto p-1.5"
+        className="popover absolute inset-x-0 top-[calc(100%+6px)] z-30 m-0 max-h-[340px] list-none overflow-y-auto p-1.5"
         hidden={!expanded}
         id={listId}
         role="listbox"
       >
         {showingRoster ? (
           <li
-            className="flex items-center gap-1.5 px-2.5 pt-1 pb-1 text-[11px] font-bold tracking-[0.08em] text-muted uppercase"
+            className="flex items-center gap-1.5 px-2.5 pt-1 pb-1 text-[13px] font-medium text-muted"
             role="presentation"
           >
             <svg className="size-3 text-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

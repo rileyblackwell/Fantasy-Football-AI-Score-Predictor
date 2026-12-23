@@ -27,7 +27,7 @@ import TradePicker from '../components/TradePicker'
 
 type Side = 'give' | 'get'
 
-const statLabel = 'text-[11px] font-bold tracking-[0.08em] text-muted uppercase'
+const statLabel = 'text-[13px] font-medium text-muted'
 
 export default function TradeView() {
   const scoring = useScoring()
@@ -143,8 +143,11 @@ export default function TradeView() {
         }
       >
         <p>
-          Put the players you'd give up on one side and the ones you'd get on the other. Each player's projected points
-          for the rest of the season count their remaining games, opponents and bye weeks.
+          Put the players you'd give up on one side and the ones you'd get on the other.{' '}
+          <span className="max-tab:hidden">
+            Each player's projected points for the rest of the season count their remaining games, opponents and bye
+            weeks.
+          </span>
         </p>
       </PageHero>
       <div className="mt-4 mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
@@ -345,7 +348,7 @@ export default function TradeView() {
             {sides.map((side) => (
               <div className="card flex flex-col" key={side.key}>
                 <div className="flex items-baseline justify-between border-b border-line px-5 py-3.5 max-tab:px-4">
-                  <h2 className="m-0 font-display text-[20px] font-bold tracking-[0.02em] uppercase">{side.title}</h2>
+                  <h2 className="m-0 font-display text-[20px] font-bold">{side.title}</h2>
                   {side.rows.length ? (
                     <div className="font-display text-[22px] font-bold tabular-nums">
                       {points(side.total)} <span className="text-[13px] font-semibold text-muted">pts</span>
@@ -379,7 +382,7 @@ export default function TradeView() {
                             </span>
                           ) : null}
                           {p.bye_week ? (
-                            <span className="rounded-sm bg-surface-2 px-[6px] py-px text-[10.5px] font-extrabold tracking-[0.03em] uppercase">
+                            <span className="rounded-sm bg-surface-2 px-[6px] py-px text-[10.5px] font-extrabold tracking-[0.03em]">
                               Bye wk {p.bye_week}
                             </span>
                           ) : null}
@@ -450,7 +453,7 @@ export default function TradeView() {
                         <span className="inline-flex items-center gap-1.5">
                           {w.week}{' '}
                           {isPlayoffWeek(w.week) ? (
-                            <span className="rounded-sm bg-accent-soft px-1.5 py-px text-[10px] font-extrabold tracking-[0.04em] text-accent uppercase">
+                            <span className="rounded-sm bg-accent-soft px-1.5 py-px text-[12px] font-semibold text-accent">
                               Playoffs
                             </span>
                           ) : null}

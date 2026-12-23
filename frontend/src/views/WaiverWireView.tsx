@@ -27,6 +27,7 @@ import {
   type WaiverRow,
   type WaiverSortKey,
 } from '../lib/waivers'
+import FilterBar, { Toggle } from '../components/FilterBar'
 import PageHero from '../components/PageHero'
 import PlayerAvatar from '../components/PlayerAvatar'
 import PosChip from '../components/PosChip'
@@ -72,7 +73,6 @@ export default function WaiverWireView() {
   })
   const [hideStarters, setHideStarters] = useState(true)
   const [hideOut, setHideOut] = useState(true)
-  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const { data, loading, error } = useLoad(`waivers-${scoring}`, () => fetchWaivers({ scoring }))
   const rows = data?.results ?? []
@@ -112,7 +112,10 @@ export default function WaiverWireView() {
       >
         <p>
           Players whose share of snaps or targets has jumped over their last three games compared with earlier in the
-          season. Usage tends to climb a week or two before the points do, which is the time to put in a claim.
+          season.{' '}
+          <span className="max-tab:hidden">
+            Usage tends to climb a week or two before the points do, which is the time to put in a claim.
+          </span>
         </p>
         {meta.through ? (
           <p className="mt-2 text-[13.5px]">
@@ -120,76 +123,15 @@ export default function WaiverWireView() {
           </p>
         ) : null}
       </PageHero>
-      <div className="sticky top-(--header-h) z-10 -mx-2 mt-4 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-bg/88 px-2 py-2.5 backdrop-blur-md max-tab:gap-y-2 max-tab:py-2">
-        <div
-          className="inline-flex flex-wrap gap-1.5 max-tab:max-w-full max-tab:flex-nowrap max-tab:overflow-x-auto max-tab:[scrollbar-width:none]"
-          role="tablist"
-          aria-label="Position"
-        >
-          {['ALL', ...WAIVER_POSITIONS, 'FLEX'].map((pos) => (
-            <button
-              className={clsx('pill', { 'pill-on': position === pos })}
-              key={pos}
-              type="button"
-              role="tab"
-              aria-selected={position === pos}
-              onClick={() => setPosition(pos)}
-            >
-              {pos === 'ALL' ? 'All' : pos}
-            </button>
-          ))}
-        </div>
-        <div className="contents max-tab:order-first max-tab:flex max-tab:basis-full max-tab:items-center max-tab:gap-2">
-          <input
-            className="control control-search max-w-[260px] min-w-[160px] flex-1 max-tab:max-w-none max-tab:min-w-0"
-            id="waivers-search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            type="search"
-            placeholder="Search players or teams"
-            aria-label="Search waiver wire"
-          />
-          <button
-            className={clsx(
-              'hidden h-9 shrink-0 items-center gap-1.5 rounded-control border px-3 text-[13px] font-bold transition-colors max-tab:inline-flex',
-              filtersOpen || activeMobileFilters
-                ? 'border-accent/50 bg-accent-soft text-accent'
-                : 'border-line bg-surface text-muted hover:text-fg',
-            )}
-            id="waivers-filters-toggle"
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-controls="waivers-more-filters"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            <svg
-              className="size-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 6h16M7 12h10M10 18h4" />
-            </svg>{' '}
-            Filters{' '}
-            {activeMobileFilters ? (
-              <span className="grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-extrabold text-on-accent tabular-nums">
-                {activeMobileFilters}
-              </span>
-            ) : null}
-          </button>
-        </div>
-        <div
-          className={clsx(
-            'contents',
-            filtersOpen
-              ? 'max-tab:flex max-tab:basis-full max-tab:flex-wrap max-tab:items-center max-tab:gap-x-3 max-tab:gap-y-2 max-tab:border-t max-tab:border-line/80 max-tab:pt-2'
-              : 'max-tab:hidden',
-          )}
-          id="waivers-more-filters"
-        >
+      <FilterBar
+        name="waivers"
+        positions={['ALL', ...WAIVER_POSITIONS, 'FLEX']}
+        position={position}
+        onPosition={setPosition}
+        search={search}
+        onSearch={setSearch}
+        changed={activeMobileFilters}
+        selects={
           <select
             className="control control-select max-tab:flex-1"
             id="waivers-sort"
@@ -202,44 +144,22 @@ export default function WaiverWireView() {
             <option value="targets">Sort: Biggest target jump</option>
             <option value="projected">Sort: Week projection</option>
           </select>
-          <label
-            className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[14px] font-medium text-muted select-none hover:text-fg"
-            htmlFor="waivers-hide-starters"
-            title={`Hides players whose projection already ranks them ${starterNote} or better`}
-          >
-            <input
-              className="m-0 size-4 cursor-pointer accent-accent"
+        }
+        toggles={
+          <>
+            <Toggle
               id="waivers-hide-starters"
+              label="Hide likely starters"
+              title={`Hides players whose projection already ranks them ${starterNote} or better`}
               checked={hideStarters}
-              onChange={(e) => setHideStarters(e.target.checked)}
-              type="checkbox"
-            />{' '}
-            Hide likely starters
-          </label>
-          <label
-            className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[14px] font-medium text-muted select-none hover:text-fg"
-            htmlFor="waivers-hide-out"
-          >
-            <input
-              className="m-0 size-4 cursor-pointer accent-accent"
-              id="waivers-hide-out"
-              checked={hideOut}
-              onChange={(e) => setHideOut(e.target.checked)}
-              type="checkbox"
-            />{' '}
-            Hide players ruled out
-          </label>
-          {!loading && !error && rows.length ? (
-            <span
-              className="ml-auto text-[13px] font-semibold whitespace-nowrap text-muted tabular-nums"
-              aria-live="polite"
-            >
-              {visible.length} of {rows.length} players
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="card">
+              onChange={setHideStarters}
+            />
+            <Toggle id="waivers-hide-out" label="Hide players ruled out" checked={hideOut} onChange={setHideOut} />
+          </>
+        }
+        count={!loading && !error && rows.length ? `${visible.length} of ${rows.length} players` : undefined}
+      />
+      <div className="card mt-3 overflow-hidden">
         {error || summaryError ? (
           <StateMessage kind="error" title="Couldn't load the waiver wire">
             <span>{error || summaryError}</span>
@@ -311,7 +231,7 @@ export default function WaiverWireView() {
                   <th className="text-right max-tab:hidden">Targets</th>
                   <th className="text-right max-tab:hidden">Points, last 3</th>
                   <th className="text-right">Wk {meta.week}</th>
-                  <th className="w-[72px] text-right max-tab:w-[62px]">
+                  <th className="w-[80px] text-right max-tab:w-9">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -319,7 +239,7 @@ export default function WaiverWireView() {
               <tbody>
                 {visible.map((row) => (
                   <tr key={row.player_id} style={{ '--team': team(row.team)?.color || 'transparent' } as CSSProperties}>
-                    <td className="shadow-[inset_4px_0_0_var(--team)]">
+                    <td className="team-edge">
                       <Link
                         className="group/player flex items-center gap-3 rounded-md text-fg no-underline focus-visible:outline-offset-4 max-tab:gap-[9px]"
                         to={`/players/${row.player_id}`}
@@ -341,30 +261,20 @@ export default function WaiverWireView() {
                             </span>
                           ) : null}
                           <span className={meta2}>
-                            <PosChip pos={row.position} />
-                            {row.position_rank ? (
-                              <span
-                                title={
-                                  row.rank_from_week
-                                    ? `No game this week; rank from the Week ${row.rank_from_week} projection`
-                                    : undefined
-                                }
-                              >
-                                {row.position}
-                                {row.position_rank}
-                                {row.rank_from_week ? <Fragment>· bye</Fragment> : null}
-                              </span>
-                            ) : null}
-                            <span>· {row.team}</span>
-                            {row.opponent ? (
-                              <span>
-                                · {row.is_home ? 'vs' : '@'} {row.opponent}
-                              </span>
-                            ) : null}
+                            <PosChip pos={row.position} rank={row.position_rank} />
+                            <span
+                              title={
+                                row.rank_from_week
+                                  ? `No game this week; rank from the Week ${row.rank_from_week} projection`
+                                  : undefined
+                              }
+                            >
+                              {row.team}
+                              {row.opponent ? ` ${row.is_home ? 'vs' : '@'} ${row.opponent}` : ''}
+                              {row.rank_from_week ? ', bye' : ''}
+                            </span>
                           </span>
-                          <span className="mt-0.5 block text-[12.5px] font-semibold text-accent">
-                            {whyFlagged(row)}
-                          </span>
+                          <span className="mt-0.5 block text-[13px] text-fg/85">{whyFlagged(row)}</span>
                           {row.history.length || row.position !== 'QB' ? (
                             <span className="mt-1.5 hidden items-center gap-2 max-tab:flex">
                               {row.history.length ? (
@@ -461,13 +371,13 @@ export default function WaiverWireView() {
                       )}
                     </td>
                     <td className="text-right">
-                      <div className="inline-flex items-center justify-end gap-1">
+                      <div className="inline-flex items-center justify-end gap-1 max-tab:flex-col max-tab:gap-0">
                         <button
                           className={clsx(
                             'icon-btn',
                             isOnRoster(row.player_id)
                               ? 'border-accent/40 bg-accent-soft text-accent'
-                              : 'border-line bg-surface-2 text-muted hover:text-fg',
+                              : 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
                           )}
                           type="button"
                           aria-pressed={isOnRoster(row.player_id)}
@@ -497,7 +407,7 @@ export default function WaiverWireView() {
                             'icon-btn',
                             isComparing(row.player_id)
                               ? 'border-accent bg-accent text-on-accent'
-                              : 'border-line bg-surface-2 text-muted hover:text-fg',
+                              : 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
                           )}
                           type="button"
                           aria-pressed={isComparing(row.player_id)}

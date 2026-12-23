@@ -40,7 +40,7 @@ export default function AboutView() {
         </div>
       ) : model ? (
         <Fragment>
-          <div className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+          <div className="mt-[18px] stat-grid">
             <StatTile label="Average miss (PPR points)" value={`±${metrics.model_mae?.toFixed(2) ?? '–'}`}>
               Tested on the full {metrics.holdout_season} season
             </StatTile>
@@ -150,7 +150,7 @@ export default function AboutView() {
         </Fragment>
       ) : (
         <div className="mt-[18px] space-y-[18px]" aria-busy="true" aria-label="Loading model details">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+          <div className="stat-grid">
             {Array.from({ length: 3 }, (_, k) => k + 1).map((n) => (
               <div className="card grid gap-2.5 px-5 py-4" key={n}>
                 <span className="skeleton h-3 w-32" />

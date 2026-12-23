@@ -80,8 +80,8 @@ const paintSky: Paint = (c, w, h) => {
   c.fillStyle = verticalGradient(c, h, [
     [0, '#020812'],
     [0.34, '#06182a'],
-    [0.47, '#12405a'],
-    [0.52, '#2a6b7c'],
+    [0.47, '#0e334b'],
+    [0.52, '#1d5166'],
     [1, '#0a2230'],
   ])
   c.fillRect(0, 0, w, h)
@@ -92,7 +92,7 @@ const paintTurf: Paint = (c, w, h) => {
   const y = (points: number) => (points - FIELD_FROM) * perYard
   const unit = w / FIELD_WIDTH
   for (let band = -2; band * 5 < FIELD_TO; band++) {
-    c.fillStyle = band & 1 ? '#1f7a40' : '#196534'
+    c.fillStyle = band & 1 ? '#23663d' : '#1c5733'
     c.fillRect(0, y(band * 5), w, perYard * 5 + 1)
   }
   for (let i = 0; i < 60000; i++) {
@@ -200,7 +200,7 @@ function buildField(scene: THREE.Scene) {
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x0c3a22 }))
   apron.rotation.x = -Math.PI / 2
   apron.position.y = -0.08
-  scene.add(field, apron, new THREE.HemisphereLight(0xbfe6ff, 0x1b5a36, 1.5))
+  scene.add(field, apron, new THREE.HemisphereLight(0xcfe6f5, 0x1b4a36, 1.25))
   for (const [x, z, intensity] of [
     [-52, -34, 130],
     [52, -34, 130],
@@ -212,7 +212,7 @@ function buildField(scene: THREE.Scene) {
     scene.add(light, light.target)
   }
   // The goalposts stand behind zero points.
-  const gold = new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0x6b5200 })
+  const gold = new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0xe0a800 })
   for (const [x, y, length, radius, lying] of [
     [0, 2.6, 5.2, 0.32, 0],
     [0, 5.2, 13, 0.22, 1],
@@ -251,11 +251,11 @@ function buildStands(scene: THREE.Scene, seats: number) {
   scene.add(new THREE.Points(crowd, new THREE.PointsMaterial({ size: 0.44, vertexColors: true, fog: false })))
 
   for (const [innerRadius, bottom, outerRadius, top, color] of [
-    [57, 0, 57.5, 3.4, 0x123f55],
+    [57, 0, 57.5, 3.4, 0x0f2c3e],
     [58, 3.2, 85.5, 10.4, 0x071a26],
-    [90, 10.2, 91, 12.4, 0x1d5a74],
+    [90, 10.6, 91, 12, 0x17394e],
     [91, 12.2, 117, 19.6, 0x06141f],
-    [117, 19.4, 119, 20.6, 0x2b7391],
+    [117, 19.4, 119, 20.2, 0x2c5c74],
   ]) {
     const wall = new THREE.Mesh(
       new THREE.CylinderGeometry(outerRadius, innerRadius, top - bottom, 60, 1, true, Math.PI / 2, Math.PI),
@@ -268,7 +268,7 @@ function buildStands(scene: THREE.Scene, seats: number) {
 }
 
 function buildFloodlights(scene: THREE.Scene) {
-  const soft = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }
+  const soft = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }
   const glow = paintTexture(256, 256, paintGlow)
   const beam = paintTexture(256, 256, paintBeam)
   const lamp = paintTexture(260, 120, paintLamp)
@@ -386,7 +386,7 @@ export function createStadium(el: HTMLElement, cardOf: (id: string) => HTMLEleme
   function setPlayers(players: FieldPlayer[], nextMode: FieldMode) {
     mode = nextMode
     const narrow = el.clientWidth < 760
-    const gap = mode === 'duel' ? (narrow ? 7.4 : 12) : narrow ? 6.2 : 7.6
+    const gap = mode === 'duel' ? (narrow ? 7.4 : 12) : narrow ? 7.3 : 7.6
     const ids = new Set(players.map((p) => p.id))
     for (const [id, lane] of lanes) if (!ids.has(id)) removeLane(id, lane)
     players.forEach((player, i) => {
@@ -424,9 +424,9 @@ export function createStadium(el: HTMLElement, cardOf: (id: string) => HTMLEleme
     const narrow = camera.aspect < 1.05
 
     eye.x = ease(eye.x, pointer.x * 5, cameraStep)
-    eye.y = ease(eye.y, (narrow ? 13 : 10.5) - pointer.y * 1.6, cameraStep)
+    eye.y = ease(eye.y, (narrow ? 9.5 : 10.5) - pointer.y * 1.6, cameraStep)
     eye.z = ease(eye.z, fitDistance(), cameraStep)
-    look.y = ease(look.y, narrow ? 9 : 7.4, cameraStep)
+    look.y = ease(look.y, narrow ? 6.5 : 7.4, cameraStep)
     look.z = ease(look.z, -12, cameraStep)
     camera.position.copy(eye)
     camera.lookAt(look)
