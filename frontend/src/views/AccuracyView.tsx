@@ -75,7 +75,7 @@ export default function AccuracyView() {
         </div>
       ) : !data ? (
         <div className="mt-[18px] space-y-[18px]" aria-busy="true" aria-label="Loading the scorecard">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+          <div className="stat-grid">
             {Array.from({ length: 3 }, (_, k) => k + 1).map((n) => (
               <div className="card grid gap-2.5 px-5 py-4" key={n}>
                 <span className="skeleton h-3 w-28" />
@@ -115,7 +115,7 @@ export default function AccuracyView() {
         </div>
       ) : (
         <Fragment>
-          <div className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+          <div className="mt-[18px] stat-grid">
             <StatTile label="Average miss" value={`±${overall.mae.toFixed(2)}`}>
               Fantasy points per player-game
             </StatTile>
@@ -146,9 +146,7 @@ export default function AccuracyView() {
                   >
                     Wk {w.week}{' '}
                     {inProgress(w.week) ? (
-                      <span className="block font-sans text-[10px] font-bold tracking-[0.06em] text-accent uppercase">
-                        In progress
-                      </span>
+                      <span className="block font-sans text-[12px] font-semibold text-accent">In progress</span>
                     ) : null}
                   </Link>
                   <span className={clsx('grid gap-[3px]', { 'opacity-60': inProgress(w.week) })}>

@@ -58,7 +58,6 @@ export const useScoring = () => useStore(scoringStore)
 export const setScoring = scoringStore.set
 
 export type Theme = 'system' | 'light' | 'dark'
-const THEME_ORDER: Theme[] = ['dark', 'light', 'system']
 
 function readTheme(): Theme {
   const saved = read('theme')
@@ -79,9 +78,7 @@ const themeStore = createStore<Theme>(readTheme(), (value) => {
 applyTheme(themeStore.get())
 export const useTheme = () => useStore(themeStore)
 
-export function cycleTheme() {
-  themeStore.set(THEME_ORDER[(THEME_ORDER.indexOf(themeStore.get()) + 1) % THEME_ORDER.length])
-}
+export const setTheme = themeStore.set
 
 function readRoster(): string[] {
   try {

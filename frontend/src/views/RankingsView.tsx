@@ -17,6 +17,7 @@ import {
   useScoring,
 } from '../lib/store'
 import { team, useSummary } from '../lib/summary'
+import FilterBar, { Toggle } from '../components/FilterBar'
 import GradeMark from '../components/GradeMark'
 import PlayerAvatar from '../components/PlayerAvatar'
 import PosChip from '../components/PosChip'
@@ -49,13 +50,13 @@ const sorters: Record<SortKey, (a: PredictionRow, b: PredictionRow) => number> =
 }
 
 // Repeated class lists, kept here so the markup stays readable.
-const meta = 'mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted max-tab:flex-wrap max-tab:gap-y-0'
+const meta = 'mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted whitespace-nowrap'
 const rankCell = 'w-11 font-display text-[17px] font-bold text-muted max-tab:w-[30px] max-tab:text-[15px]'
 const projection = 'font-display text-[24px] leading-none font-extrabold tabular-nums max-tab:text-[20px]'
 const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-middle'
 const tile = 'min-w-0'
-const statValue = 'font-display text-[34px] leading-[1.1] font-bold text-white max-tab:text-[26px]'
-const statLabel = 'text-[13px] font-medium text-hero-muted'
+const statValue = 'font-display text-[32px] leading-[1.1] font-bold text-white max-tab:text-[23px]'
+const statLabel = 'text-[13px] font-medium whitespace-nowrap text-white/65 max-tab:text-[12px]'
 
 function diffClass(row: PredictionRow) {
   if (row.actual === null) return ''
@@ -86,7 +87,6 @@ export default function RankingsView() {
     const dir = params.get('dir')
     return { key, dir: dir === 'asc' || dir === 'desc' ? dir : DEFAULT_DIR[key] }
   })
-  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const current = useWeek(params.get('week') ?? '')
   const { selectedWeek, setSelectedWeek, isPastWeek, weekOptions, targetKey } = current
@@ -128,7 +128,7 @@ export default function RankingsView() {
   }
 
   const activeMobileFilters =
-    Number(sortKey !== 'projected' || sortDir !== 'desc') + Number(isPastWeek) + Number(!hideOut)
+    Number(sortKey !== 'projected' || sortDir !== 'desc') + Number(isPastWeek) + Number(!hideOut) + Number(onlyRoster)
 
   const byProjection = useMemo(() => [...rows].sort((a, b) => b.projected - a.projected), [rows])
 
@@ -240,7 +240,7 @@ export default function RankingsView() {
             ) : accuracy?.overall ? (
               <Fragment>
                 <div className={tile}>
-                  <div className={statLabel}>Season avg miss</div>
+                  <div className={statLabel}>Avg miss</div>
                   <div className={clsx(statValue, 'text-highlight!')}>{accuracy.overall.mae.toFixed(2)}</div>
                 </div>
                 <div className={tile}>
@@ -281,11 +281,14 @@ export default function RankingsView() {
           <p>
             {leaders.length >= 2 ? (
               <Fragment>
-                <strong>{leaders[0].name}</strong> leads the board at {points(leaders[0].projected)}, with{' '}
-                {leaders[1].name} next at {points(leaders[1].projected)}.
+                <strong>{leaders[0].name}</strong> leads the board at {points(leaders[0].projected)}
+                <span className="max-tab:hidden">
+                  , with {leaders[1].name} next at {points(leaders[1].projected)}
+                </span>
+                .
               </Fragment>
             ) : null}{' '}
-            Everyone on the field stands on their projected yard line.
+            <span className="max-tab:hidden">Everyone on the field stands on their projected yard line.</span>
           </p>
         )}
       </StadiumHero>
@@ -293,12 +296,12 @@ export default function RankingsView() {
         <div className="mt-4 grid grid-cols-3 gap-3 max-tab:hidden" aria-label="Top projections">
           {leaders.map((row) => (
             <Link
-              className="card card-interactive group flex flex-col gap-3 px-4 py-3.5 text-fg no-underline"
+              className="card card-interactive team-edge group flex flex-col gap-3 px-4 py-3.5 text-fg no-underline"
               key={row.player_id}
               to={`/players/${row.player_id}`}
               style={
                 {
-                  boxShadow: `inset 3px 0 0 ${team(row.team)?.color || 'var(--accent)'}, var(--shadow)`,
+                  '--team': team(row.team)?.color || 'transparent',
                 } as CSSProperties
               }
             >
@@ -330,144 +333,64 @@ export default function RankingsView() {
           ))}
         </div>
       ) : null}
-      <div className="sticky top-(--header-h) z-10 -mx-2 mt-4 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-bg/88 px-2 py-2.5 backdrop-blur-md max-tab:gap-y-2 max-tab:py-2">
-        <div
-          className="inline-flex flex-wrap gap-1.5 max-tab:max-w-full max-tab:flex-nowrap max-tab:overflow-x-auto max-tab:[scrollbar-width:none]"
-          role="tablist"
-          aria-label="Position"
-        >
-          {positionTabs.map((pos) => (
-            <button
-              className={clsx('pill', { 'pill-on': position === pos })}
-              key={pos}
-              type="button"
-              role="tab"
-              aria-selected={position === pos}
-              onClick={() => setPosition(pos)}
-            >
-              {pos === 'ALL' ? 'All' : pos === 'DST' ? 'D/ST' : pos}
-            </button>
-          ))}
-        </div>
-        {roster.length || onlyRoster ? (
-          <button
-            className={clsx('pill inline-flex items-center gap-1.5', { 'pill-on': onlyRoster })}
-            id="rankings-my-team"
-            type="button"
-            aria-pressed={onlyRoster}
-            onClick={() => setOnlyRoster(!onlyRoster)}
-          >
-            <svg className="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9Z" />
-            </svg>{' '}
-            My team <span className="text-[11px] opacity-80 tabular-nums">({roster.length})</span>
-          </button>
-        ) : null}
-        <div className="contents max-tab:order-first max-tab:flex max-tab:basis-full max-tab:items-center max-tab:gap-2">
-          <input
-            className="control control-search max-w-[300px] min-w-[220px] flex-1 max-tab:max-w-none max-tab:min-w-0"
-            id="rankings-search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            type="search"
-            placeholder="Search players or teams"
-            aria-label="Search"
-          />
-          <button
-            className={clsx(
-              'hidden h-9 shrink-0 items-center gap-1.5 rounded-control border px-3 text-[13px] font-bold transition-colors max-tab:inline-flex',
-              filtersOpen || activeMobileFilters
-                ? 'border-accent/50 bg-accent-soft text-accent'
-                : 'border-line bg-surface text-muted hover:text-fg',
-            )}
-            id="rankings-filters-toggle"
-            type="button"
-            aria-expanded={filtersOpen}
-            aria-controls="rankings-more-filters"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            <svg
-              className="size-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 6h16M7 12h10M10 18h4" />
-            </svg>{' '}
-            Filters{' '}
-            {activeMobileFilters ? (
-              <span className="grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-extrabold text-on-accent tabular-nums">
-                {activeMobileFilters}
-              </span>
-            ) : null}
-          </button>
-        </div>
-        <div
-          className={clsx(
-            'contents',
-            filtersOpen
-              ? 'max-tab:flex max-tab:basis-full max-tab:flex-wrap max-tab:items-center max-tab:gap-x-3 max-tab:gap-y-2 max-tab:border-t max-tab:border-line/80 max-tab:pt-2'
-              : 'max-tab:hidden',
-          )}
-          id="rankings-more-filters"
-        >
-          <select
-            className="control control-select max-tab:flex-1"
-            id="rankings-sort"
-            value={sortKey}
-            aria-label="Sort by"
-            onChange={onSortSelect}
-          >
-            <option value="projected">Sort: Projection</option>
-            {hasRanges ? <option value="ceiling">Sort: Highest ceiling</option> : null}
-            {hasRanges ? <option value="floor">Sort: Safest floor</option> : null}
-            <option value="recent">Sort: Last 3 games</option>
-            <option value="name">Sort: Name</option>
-            <option value="team">Sort: Team</option>
-            {showActual ? <option value="actual">Sort: Actual</option> : null}
-          </select>
-          {weekOptions.length > 1 ? (
+      <FilterBar
+        name="rankings"
+        positions={positionTabs}
+        position={position}
+        onPosition={setPosition}
+        search={search}
+        onSearch={setSearch}
+        changed={activeMobileFilters}
+        selects={
+          <>
             <select
               className="control control-select max-tab:flex-1"
-              id="rankings-week"
-              value={selectedWeek}
-              onChange={(e) => setSelectedWeek(e.target.value)}
-              aria-label="Week"
+              id="rankings-sort"
+              value={sortKey}
+              aria-label="Sort by"
+              onChange={onSortSelect}
             >
-              {weekOptions.map((w) => (
-                <option key={w.value} value={w.value}>
-                  {w.label}
-                </option>
-              ))}
+              <option value="projected">Sort: Projection</option>
+              {hasRanges ? <option value="ceiling">Sort: Highest ceiling</option> : null}
+              {hasRanges ? <option value="floor">Sort: Safest floor</option> : null}
+              <option value="recent">Sort: Last 3 games</option>
+              <option value="name">Sort: Name</option>
+              <option value="team">Sort: Team</option>
+              {showActual ? <option value="actual">Sort: Actual</option> : null}
             </select>
-          ) : null}
-          <label
-            className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-[14px] font-medium text-muted select-none hover:text-fg"
-            htmlFor="rankings-hide-out"
-          >
-            <input
-              className="m-0 size-4 cursor-pointer accent-accent"
-              id="rankings-hide-out"
-              checked={hideOut}
-              onChange={(e) => setHideOut(e.target.checked)}
-              type="checkbox"
-            />{' '}
-            Hide players ruled out
-          </label>
-          {!loading && !error && rows.length ? (
-            <span
-              className="ml-auto text-[13px] font-semibold whitespace-nowrap text-muted tabular-nums"
-              aria-live="polite"
-            >
-              {visible.length} of {rows.length} players
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="card">
+            {weekOptions.length > 1 ? (
+              <select
+                className="control control-select max-tab:flex-1"
+                id="rankings-week"
+                value={selectedWeek}
+                onChange={(e) => setSelectedWeek(e.target.value)}
+                aria-label="Week"
+              >
+                {weekOptions.map((w) => (
+                  <option key={w.value} value={w.value}>
+                    {w.label}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </>
+        }
+        toggles={
+          <>
+            {roster.length || onlyRoster ? (
+              <Toggle
+                id="rankings-my-team"
+                label={`My team (${roster.length})`}
+                checked={onlyRoster}
+                onChange={setOnlyRoster}
+              />
+            ) : null}
+            <Toggle id="rankings-hide-out" label="Hide players ruled out" checked={hideOut} onChange={setHideOut} />
+          </>
+        }
+        count={!loading && !error && rows.length ? `${visible.length} of ${rows.length} players` : undefined}
+      />
+      <div className="card mt-3 overflow-hidden">
         {error || summaryError ? (
           <StateMessage kind="error" title="Couldn't load projections">
             <span>{error || summaryError}</span>
@@ -517,7 +440,7 @@ export default function RankingsView() {
                   <th aria-sort={ariaSort('name')}>
                     <button
                       className={clsx(
-                        'inline-flex items-center gap-1 uppercase transition-colors hover:text-fg',
+                        'inline-flex items-center gap-1 transition-colors hover:text-fg',
                         sortKey === 'name' ? 'text-fg' : '',
                       )}
                       type="button"
@@ -535,7 +458,7 @@ export default function RankingsView() {
                   <th className="text-right max-tab:hidden" aria-sort={ariaSort('recent')}>
                     <button
                       className={clsx(
-                        'ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg',
+                        'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
                         sortKey === 'recent' ? 'text-fg' : '',
                       )}
                       type="button"
@@ -552,7 +475,7 @@ export default function RankingsView() {
                   <th className="text-right" aria-sort={ariaSort('projected')}>
                     <button
                       className={clsx(
-                        'ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg',
+                        'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
                         sortKey === 'projected' ? 'text-fg' : '',
                       )}
                       type="button"
@@ -577,7 +500,7 @@ export default function RankingsView() {
                     >
                       <button
                         className={clsx(
-                          'ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg',
+                          'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
                           sortKey === 'ceiling' || sortKey === 'floor' ? 'text-fg' : '',
                         )}
                         type="button"
@@ -596,7 +519,7 @@ export default function RankingsView() {
                     <th className="text-right" aria-sort={ariaSort('actual')}>
                       <button
                         className={clsx(
-                          'ml-auto inline-flex items-center gap-1 uppercase transition-colors hover:text-fg',
+                          'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
                           sortKey === 'actual' ? 'text-fg' : '',
                         )}
                         type="button"
@@ -616,7 +539,7 @@ export default function RankingsView() {
                       Accurate
                     </th>
                   ) : null}
-                  <th className="w-[72px] text-right max-tab:w-[62px]">
+                  <th className="w-[80px] text-right max-tab:w-9">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -628,9 +551,7 @@ export default function RankingsView() {
                     key={row.player_id}
                     style={{ '--team': team(row.team)?.color || 'transparent' } as CSSProperties}
                   >
-                    <td className={clsx(rankCell, 'shadow-[inset_4px_0_0_var(--team)] group-hover/row:text-fg')}>
-                      {i + 1}
-                    </td>
+                    <td className={clsx(rankCell, 'team-edge group-hover/row:text-fg')}>{i + 1}</td>
                     <td>
                       <Link
                         className="group/player flex items-center gap-3 rounded-md text-fg no-underline focus-visible:outline-offset-4 max-tab:gap-[9px]"
@@ -661,14 +582,13 @@ export default function RankingsView() {
                             </span>
                           ) : null}
                           <span className={meta}>
-                            <PosChip pos={row.position} />
+                            <PosChip pos={row.position} rank={positionRank.get(row.player_id)} />
                             <span>
-                              {row.position}
-                              {positionRank.get(row.player_id)}
-                            </span>
-                            <span>· {row.team}</span>
-                            <span className="hidden max-tab:inline">
-                              · {row.is_home ? 'vs' : '@'} {row.opponent}
+                              {row.team}
+                              <span className="hidden max-tab:inline">
+                                {' '}
+                                {row.is_home ? 'vs' : '@'} {row.opponent}
+                              </span>
                             </span>
                             {byes.get(row.player_id) && !byes.get(row.player_id)?.soon ? (
                               <span className="max-tab:hidden" title={byes.get(row.player_id)?.title}>
@@ -774,13 +694,13 @@ export default function RankingsView() {
                       </td>
                     ) : null}
                     <td className="text-right">
-                      <div className="inline-flex items-center justify-end gap-1">
+                      <div className="inline-flex items-center justify-end gap-1 max-tab:flex-col max-tab:gap-0">
                         <button
                           className={clsx(
                             'icon-btn',
                             isOnRoster(row.player_id)
                               ? 'border-accent/40 bg-accent-soft text-accent'
-                              : 'border-line bg-surface-2 text-muted hover:text-fg',
+                              : 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
                           )}
                           type="button"
                           aria-pressed={isOnRoster(row.player_id)}
@@ -810,7 +730,7 @@ export default function RankingsView() {
                             'icon-btn',
                             isComparing(row.player_id)
                               ? 'border-accent bg-accent text-on-accent'
-                              : 'border-line bg-surface-2 text-muted hover:text-fg',
+                              : 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
                           )}
                           type="button"
                           aria-pressed={isComparing(row.player_id)}

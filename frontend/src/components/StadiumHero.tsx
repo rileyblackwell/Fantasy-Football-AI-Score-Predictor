@@ -36,7 +36,7 @@ function useNarrow(): boolean {
  */
 export default function StadiumHero({ title, players, mode = 'top', scoreboard, children }: Props) {
   const { summary } = useSummary()
-  const limit = useNarrow() ? 5 : 9
+  const limit = useNarrow() ? 3 : 9
   const onField = players.slice(0, mode === 'duel' ? 4 : limit)
 
   const stage = useRef<HTMLDivElement>(null)
@@ -80,7 +80,7 @@ export default function StadiumHero({ title, players, mode = 'top', scoreboard, 
 
   return (
     <div className="stadium full-bleed">
-      <div className={clsx('absolute inset-0', flat && 'stadium-flat')} ref={stage}>
+      <div className={clsx('stadium-stage', flat && 'stadium-flat')} ref={stage}>
         {onField.map((row) => (
           <Link
             className="field-card"
@@ -106,19 +106,17 @@ export default function StadiumHero({ title, players, mode = 'top', scoreboard, 
           </Link>
         ))}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-1 px-5 pt-[calc(var(--header-h)+1.5rem)] max-tab:px-3.5">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-1 px-5 pt-[calc(var(--header-h)+1.25rem)] max-tab:px-3.5">
         <div className="mx-auto max-w-[1120px] text-center">
           <h1 className="hero-title">{title}</h1>
-          <div className="mx-auto mt-2 max-w-[62ch] text-[17px] leading-[1.45] text-pretty text-white/85 [text-shadow:0_1px_14px_rgb(3_16_28/0.9)] max-tab:text-[15px] [&_strong]:font-bold [&_strong]:text-white">
+          <div className="mx-auto mt-2 max-w-[100ch] text-[17px] leading-[1.45] text-pretty text-white/85 [text-shadow:0_1px_14px_rgb(3_16_28/0.9)] max-tab:text-[15px] [&_strong]:font-bold [&_strong]:text-white">
             {children}
           </div>
         </div>
       </div>
       {scoreboard ? (
         <div className="stadium-scoreboard">
-          <div className="mx-auto flex max-w-[1120px] flex-wrap justify-between gap-x-8 gap-y-2 max-tab:grid max-tab:grid-cols-4 max-tab:gap-x-3">
-            {scoreboard}
-          </div>
+          <div className="scoreboard-glass">{scoreboard}</div>
         </div>
       ) : null}
     </div>

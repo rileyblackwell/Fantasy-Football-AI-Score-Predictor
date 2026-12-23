@@ -12,9 +12,9 @@ export default function CompareTray() {
   return (
     <>
       {visible ? (
-        <div className="animate-tray pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 max-nav:bottom-[88px] max-tab:px-3">
+        <div className="animate-tray pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 max-tab:bottom-3 max-tab:px-3">
           <div
-            className="card pointer-events-auto flex w-full max-w-[740px] flex-wrap items-center gap-2 bg-surface/95 px-4 py-2.5 shadow-card-hover backdrop-blur-md max-tab:px-3"
+            className="popover pointer-events-auto flex w-full max-w-[740px] flex-wrap items-center gap-2 px-4 py-2.5 max-tab:px-3"
             role="region"
             aria-label="Quick compare tray"
           >

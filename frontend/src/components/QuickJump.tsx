@@ -194,7 +194,7 @@ function Dialog({ close }: { close: () => void }) {
           if (e.target === e.currentTarget) close()
         }}
       >
-        <div className="card w-full max-w-[540px] overflow-hidden shadow-card-hover">
+        <div className="popover w-full max-w-[540px] overflow-hidden shadow-card-hover">
           <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
             <svg
               className="size-[18px] shrink-0 text-muted"
@@ -256,7 +256,7 @@ function Dialog({ close }: { close: () => void }) {
                   <Fragment key={item.id}>
                     {i === 0 || items[i - 1].kind !== item.kind ? (
                       <li
-                        className="px-2.5 pt-2 pb-1 text-[11px] font-bold tracking-[0.08em] text-muted uppercase first:pt-1"
+                        className="px-2.5 pt-2 pb-1 text-[13px] font-medium text-muted first:pt-1"
                         role="presentation"
                       >
                         {item.kind === 'player' ? (query.trim() ? 'Players' : 'Top projected this week') : 'Pages'}

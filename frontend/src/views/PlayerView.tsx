@@ -77,7 +77,7 @@ export default function PlayerView() {
             </div>
             <span className="skeleton size-[76px] shrink-0 rounded-xl! max-tab:hidden" />
           </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+          <div className="stat-grid">
             {Array.from({ length: 4 }, (_, k) => k + 1).map((n) => (
               <div className="card grid gap-2.5 px-5 py-4" key={n}>
                 <span className="skeleton h-3 w-24" />
@@ -113,75 +113,60 @@ export default function PlayerView() {
       ) : (
         <Fragment>
           <div
-            className="hero-surface flex items-center gap-[22px] rounded-hero px-8 pt-8 pb-22 text-white shadow-card max-tab:gap-3.5 max-tab:px-[18px] max-tab:pt-6 max-tab:pb-20 *:relative *:z-1"
+            className="hero-surface player-hero"
             style={
               {
-                '--hero-from': `color-mix(in srgb, ${teamInfo?.color || '#15465f'} 30%, #06182a)`,
-                '--hero-to': `color-mix(in srgb, ${teamInfo?.color || '#15465f'} 72%, #06182a)`,
+                '--hero-from': `color-mix(in srgb, ${teamInfo?.color || '#15465f'} 26%, #06131f)`,
+                '--hero-to': `color-mix(in srgb, ${teamInfo?.color || '#15465f'} 62%, #06131f)`,
               } as CSSProperties
             }
           >
             <PlayerAvatar src={player.headshot_url} name={player.name} teamAbbr={player.team} size={92} />
             <div className="min-w-0 flex-1">
-              <div className="eyebrow flex items-center gap-2 text-white/80!">
+              <h1 className="hero-title text-[clamp(34px,6vw,58px)]!">{player.name}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-white/80">
                 <PosChip pos={player.position} onDark /> {teamInfo?.name ?? player.team}
               </div>
-              <h1 className="my-1.5 font-display text-[clamp(36px,6vw,60px)] leading-[0.98] font-bold">
-                {player.name}
-              </h1>
-              <div className="text-[14px] text-white/75">
-                {player.season} season · {SCORING_NAMES[scoring]}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
-                  className={clsx(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-bold transition-all active:scale-[0.98]',
-                    isOnRoster(player.player_id)
-                      ? 'border-highlight/60 bg-highlight/20 text-highlight'
-                      : 'border-white/25 bg-white/10 text-white hover:bg-white/20',
-                  )}
-                  id="player-roster-toggle"
-                  type="button"
-                  aria-pressed={isOnRoster(player.player_id)}
-                  onClick={() => toggleRoster(player.player_id)}
-                >
-                  <svg
-                    className="size-3.5"
-                    viewBox="0 0 24 24"
-                    fill={isOnRoster(player.player_id) ? 'currentColor' : 'none'}
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 3.5l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.4 6.6 20.3l1-6.1L3.2 9.9l6.1-.9L12 3.5z"
-                    />
-                  </svg>{' '}
-                  {isOnRoster(player.player_id) ? 'On my team' : 'Add to my team'}
-                </button>
-                <Link
-                  className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[12.5px] font-bold text-white no-underline transition-all hover:bg-white/20 active:scale-[0.98]"
-                  id="player-compare-link"
-                  to={`/start-sit?p=${player.player_id}`}
-                >
-                  Compare (Start/Sit)
-                </Link>
-                <Link
-                  className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[12.5px] font-bold text-white no-underline transition-all hover:bg-white/20 active:scale-[0.98]"
-                  id="player-trade-link"
-                  to={`/trade?give=${player.player_id}`}
-                >
-                  Add to Trade
-                </Link>
+              <div className="mt-1 text-[14px] text-white/65">
+                {player.season} season, {SCORING_NAMES[scoring]} scoring
               </div>
             </div>
-            <span className="drop-shadow-[0_4px_12px_rgb(0_0_0/30%)] max-tab:hidden">
+            <span className="max-tab:hidden">
               <TeamLogo abbr={player.team} size={84} />
             </span>
+            <div className="flex basis-full flex-wrap gap-2">
+              <button
+                className={clsx('hero-btn', isOnRoster(player.player_id) && 'text-highlight!')}
+                id="player-roster-toggle"
+                type="button"
+                aria-pressed={isOnRoster(player.player_id)}
+                onClick={() => toggleRoster(player.player_id)}
+              >
+                <svg
+                  className="size-3.5"
+                  viewBox="0 0 24 24"
+                  fill={isOnRoster(player.player_id) ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 3.5l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.4 6.6 20.3l1-6.1L3.2 9.9l6.1-.9L12 3.5z"
+                  />
+                </svg>
+                {isOnRoster(player.player_id) ? 'On my team' : 'My team'}
+              </button>
+              <Link className="hero-btn" id="player-compare-link" to={`/start-sit?p=${player.player_id}`}>
+                Compare
+              </Link>
+              <Link className="hero-btn" id="player-trade-link" to={`/trade?give=${player.player_id}`}>
+                Trade
+              </Link>
+            </div>
           </div>
-          <div className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+          <div className="mt-[18px] stat-grid">
             <StatTile
               accent
               label={`Week ${upcoming?.week ?? '–'} projection`}

@@ -6,13 +6,18 @@
  * bg-surface, text-muted, border-line and shadow-card.
  */
 :root {
-  --bg: #eef3f3;
+  --bg: #e9eff2;
+  --glass-face: linear-gradient(165deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 66%));
+  --glass-edge: inset 0 0 0 1px rgb(255 255 255 / 80%), 0 0 0 1px rgb(12 42 58 / 7%);
+  --chip: linear-gradient(#ffffff, #fbfdfd);
+  --chip-text: #0b1f2b;
+  --well: rgb(12 42 58 / 9%);
   --surface: #ffffff;
-  --surface-2: #f4f8f8;
-  --surface-3: #e0e9ea;
-  --border: #d3dfe1;
-  --text: #0a2230;
-  --muted: #4c6570;
+  --surface-2: rgb(12 42 58 / 5%);
+  --surface-3: rgb(12 42 58 / 11%);
+  --border: rgb(12 42 58 / 12%);
+  --text: #0b1f2b;
+  --muted: #4a6270;
   --accent: #0f5c7d;
   --accent-soft: #d9ecf3;
   --accent-text: #ffffff;
@@ -44,17 +49,22 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0a2230;
-    --surface: #0f2f40;
-    --surface-2: #123848;
-    --surface-3: #1b4a5d;
-    --border: #24505f;
-    --text: #f4f7ee;
-    --muted: #a9c4cb;
+    --bg: #06131f;
+    --glass-face: linear-gradient(165deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 5%) 38%, rgb(255 255 255 / 4%));
+    --glass-edge: inset 0 0 0 1px rgb(255 255 255 / 9%), inset 0 1px 0 rgb(255 255 255 / 24%);
+    --chip: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 17%));
+    --chip-text: #ffffff;
+    --well: rgb(0 6 12 / 34%);
+    --surface: #102536;
+    --surface-2: rgb(255 255 255 / 6%);
+    --surface-3: rgb(255 255 255 / 14%);
+    --border: rgb(255 255 255 / 11%);
+    --text: #f4f8f8;
+    --muted: #a5bac6;
     --accent: #ffd21f;
-    --accent-soft: #3b3f22;
+    --accent-soft: rgb(255 210 31 / 14%);
     --accent-text: #10202a;
-    --bar: linear-gradient(90deg, #e0a800, #ffd21f);
+    --bar: linear-gradient(90deg, #ffb300, #ffdf5c);
     --turf-a: #1c7039;
     --turf-b: #175f31;
     --good: #6fdc93;
@@ -78,17 +88,22 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #0a2230;
-  --surface: #0f2f40;
-  --surface-2: #123848;
-  --surface-3: #1b4a5d;
-  --border: #24505f;
-  --text: #f4f7ee;
-  --muted: #a9c4cb;
+  --bg: #06131f;
+  --glass-face: linear-gradient(165deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 5%) 38%, rgb(255 255 255 / 4%));
+  --glass-edge: inset 0 0 0 1px rgb(255 255 255 / 9%), inset 0 1px 0 rgb(255 255 255 / 24%);
+  --chip: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 17%));
+  --chip-text: #ffffff;
+  --well: rgb(0 6 12 / 34%);
+  --surface: #102536;
+  --surface-2: rgb(255 255 255 / 6%);
+  --surface-3: rgb(255 255 255 / 14%);
+  --border: rgb(255 255 255 / 11%);
+  --text: #f4f8f8;
+  --muted: #a5bac6;
   --accent: #ffd21f;
-  --accent-soft: #3b3f22;
+  --accent-soft: rgb(255 210 31 / 14%);
   --accent-text: #10202a;
-  --bar: linear-gradient(90deg, #e0a800, #ffd21f);
+  --bar: linear-gradient(90deg, #ffb300, #ffdf5c);
   --turf-a: #1c7039;
   --turf-b: #175f31;
   --good: #6fdc93;
@@ -117,12 +132,13 @@
   /* The site's layout breakpoint: max-tab: matches phones and narrow windows. */
   --breakpoint-tab: 45rem;
 
-  /* Where the page links fit in the top bar. max-nav: moves them to a bottom tab bar. */
-  --breakpoint-nav: 73.75rem;
+  /* Where the nav fits on one row. max-nav: gives the page links a second row. wide: has room for every label. */
+  --breakpoint-nav: 56.25rem;
+  --breakpoint-wide: 73.75rem;
 
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-hero: 16px;
+  --radius-control: 14px;
+  --radius-card: 22px;
+  --radius-hero: 26px;
 
   --ease-snap: cubic-bezier(0.2, 0, 0, 1);
 
@@ -188,20 +204,42 @@
 
 @layer base {
   html {
-    --header-h: 76px;
+    background: var(--bg);
+
+    /* How far down the nav reaches, and how much of that is a row in the page instead of floating over it. */
+    --header-h: 84px;
+    --nav-space: 0px;
     scroll-padding-top: var(--header-h);
 
     @variant max-nav {
-      --header-h: 72px;
+      --header-h: 112px;
+      --nav-space: 56px;
     }
   }
 
   body {
-    @apply min-h-screen bg-bg font-sans text-[15px] leading-normal text-fg antialiased;
+    @apply isolate min-h-screen font-sans text-[15px] leading-normal text-fg antialiased;
     overflow-x: clip;
     font-stretch: 92%;
     font-variant-numeric: tabular-nums;
     text-rendering: optimizeLegibility;
+  }
+
+  /* Soft floodlight and turf glows behind the page, so the glass panels have something to catch. */
+  body::before {
+    @apply pointer-events-none fixed inset-0 -z-1;
+    content: '';
+    background:
+      radial-gradient(
+        90vmax 60vmax at 105% 8%,
+        light-dark(rgb(120 190 220 / 22%), rgb(56 128 168 / 26%)),
+        transparent 70%
+      ),
+      radial-gradient(
+        80vmax 60vmax at -15% 62%,
+        light-dark(rgb(90 180 130 / 16%), rgb(30 110 78 / 24%)),
+        transparent 70%
+      );
   }
 
   #app {
@@ -249,11 +287,53 @@
  * utilities in the templates.
  */
 @utility card {
-  @apply rounded-card border border-line bg-surface shadow-card;
+  @apply rounded-card;
+  background: var(--glass-face);
+  box-shadow: var(--glass-edge), var(--shadow);
+}
+
+/* Glass that floats over the page: menus, dialogs and the compare tray. Blurs what is behind it. */
+@utility popover {
+  @apply rounded-card;
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 12%), transparent 50%),
+    color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    var(--glass-edge),
+    0 24px 60px rgb(0 8 15 / 38%);
+}
+
+/* A glow in the team's color from the left side of a panel. */
+@utility team-edge {
+  background:
+    radial-gradient(60% 130% at 0% 50%, color-mix(in srgb, var(--team) 42%, transparent), transparent),
+    var(--glass-face);
+
+  /* In a table the glow is on the first cell of a row. */
+  &:is(td) {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--team) 44%, transparent), transparent) no-repeat 0 0 /
+      min(56px, 100%) 100%;
+  }
+}
+
+/* Number tiles: as many as fit in a row, and two on phones. */
+@utility stat-grid {
+  @apply grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5 max-tab:grid-cols-2 max-tab:gap-2.5;
+
+  @variant max-tab {
+    & > :last-child:nth-child(odd) {
+      @apply col-span-2;
+    }
+  }
 }
 
 @utility card-interactive {
-  @apply transition-[transform,box-shadow,border-color] duration-200 ease-snap hover:-translate-y-0.5 hover:shadow-card-hover;
+  @apply transition-[transform,box-shadow] duration-200 ease-snap hover:-translate-y-0.5;
+
+  &:hover {
+    box-shadow: var(--glass-edge), var(--shadow-hover);
+  }
 }
 
 /* Lets a banner run the full width of the window, and up under the nav, from inside the page column. */
@@ -263,9 +343,9 @@
 }
 
 @utility hero-title {
-  @apply font-display text-[clamp(38px,5.4vw,64px)] leading-none font-bold text-balance text-white;
-  font-stretch: 75%;
-  text-shadow: 0 2px 24px rgb(3 16 28 / 80%);
+  @apply font-display text-[clamp(38px,5vw,60px)] leading-none font-bold text-balance text-white;
+  font-stretch: 78%;
+  text-shadow: 0 2px 24px rgb(3 16 28 / 70%);
 }
 
 /*
@@ -275,26 +355,57 @@
 @utility hero-surface {
   @apply relative overflow-hidden text-hero-fg;
   background:
-    radial-gradient(620px 300px at 14% -60px, rgb(214 240 248 / 38%), transparent 70%),
-    radial-gradient(620px 300px at 86% -60px, rgb(214 240 248 / 38%), transparent 70%),
-    linear-gradient(var(--hero-from), var(--hero-to) 92%);
+    radial-gradient(560px 300px at 12% -70px, rgb(214 240 248 / 34%), transparent 70%),
+    radial-gradient(560px 300px at 88% -70px, rgb(214 240 248 / 34%), transparent 70%),
+    linear-gradient(var(--hero-from), var(--hero-to));
 
-  &::before {
-    @apply pointer-events-none absolute inset-x-[-20%] bottom-0 h-14;
+  &.full-bleed {
+    mask: linear-gradient(#000 calc(100% - 72px), transparent);
+  }
+
+  &.full-bleed::before {
+    @apply pointer-events-none absolute inset-x-[-20%] bottom-0 h-24;
     content: '';
     background:
-      linear-gradient(rgb(6 24 42 / 45%), transparent 60%),
-      repeating-linear-gradient(90deg, transparent 0 116px, rgb(244 247 238 / 75%) 116px 119px, transparent 119px 120px),
-      repeating-linear-gradient(90deg, #1f7a40 0 120px, #196534 120px 240px);
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 117px,
+        rgb(244 247 238 / 42%) 117px 119px,
+        transparent 119px 120px
+      ),
+      repeating-linear-gradient(90deg, #23663d 0 120px, #1c5733 120px 240px);
+    mask: linear-gradient(transparent, #000 70%);
     transform: perspective(160px) rotateX(38deg);
     transform-origin: bottom;
   }
 }
 
+/* The banner of one player, in the colors of the team. */
+@utility player-hero {
+  @apply flex flex-wrap items-center gap-x-6 gap-y-5 rounded-hero p-7 max-tab:gap-x-4 max-tab:p-5;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 34%),
+    var(--shadow);
+}
+
+@utility hero-btn {
+  @apply inline-flex h-11 whitespace-nowrap items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold text-white no-underline transition-colors duration-150 hover:bg-white/22 max-tab:flex-1 max-tab:px-3;
+  background-color: rgb(255 255 255 / 13%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 30%);
+}
+
 /* The 3D stadium banner. Player cards are placed on the field by lib/stadium.ts. */
 @utility stadium {
-  @apply relative isolate h-[clamp(590px,76svh,770px)] overflow-hidden text-hero-fg;
-  background: linear-gradient(#06182a, #12405a 45%, #175f31 60%, #1a6936);
+  @apply relative isolate h-[clamp(560px,74svh,740px)] overflow-hidden text-hero-fg max-tab:h-[clamp(540px,70svh,620px)];
+}
+
+@utility stadium-stage {
+  @apply absolute inset-0;
+  background: linear-gradient(#06182a, #0e334b 45%, #1c5733 60%, #23663d);
+  mask: linear-gradient(#000 calc(100% - 120px), transparent);
 
   & canvas {
     @apply absolute inset-0 block;
@@ -302,8 +413,17 @@
 }
 
 @utility stadium-scoreboard {
-  @apply pointer-events-none absolute inset-x-0 bottom-0 z-1 px-5 pt-16 pb-5 max-tab:px-3.5 max-tab:pb-3.5;
-  background: linear-gradient(transparent, rgb(6 24 42 / 92%) 62%);
+  @apply pointer-events-none absolute inset-x-0 bottom-0 z-1 px-5 pb-3 max-tab:px-3.5;
+}
+
+@utility scoreboard-glass {
+  @apply mx-auto flex max-w-[760px] justify-around gap-x-4 rounded-card px-6 py-3.5 text-center max-tab:gap-x-1 max-tab:px-2 max-tab:py-3;
+  background: linear-gradient(165deg, rgb(255 255 255 / 20%), rgb(255 255 255 / 5%) 60%), rgb(8 34 48 / 52%);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 13%),
+    inset 0 1px 0 rgb(255 255 255 / 40%),
+    0 14px 40px rgb(0 8 15 / 36%);
 }
 
 @utility field-card {
@@ -312,7 +432,10 @@
 
   & .field-face {
     @apply grid rounded-full text-[52px] transition-[translate] duration-200 ease-snap;
-    box-shadow: 0 0 0 5px var(--team), 0 10px 30px rgb(3 16 28 / 55%);
+    box-shadow:
+      0 0 0 3px var(--team),
+      0 0 0 4px rgb(255 255 255 / 50%),
+      0 12px 32px rgb(3 16 28 / 50%);
 
     & > * {
       background: #1b4a5d;
@@ -320,9 +443,12 @@
   }
 
   & .field-plate {
-    @apply relative -mt-6 grid min-w-32 justify-items-center rounded-lg px-3 pt-1.5 pb-1.5 leading-none whitespace-nowrap;
-    background: #06182a;
-    box-shadow: inset 0 4px 0 var(--team), 0 8px 20px rgb(3 16 28 / 50%);
+    @apply relative -mt-6 grid min-w-32 justify-items-center rounded-[18px] px-3.5 pt-1 pb-2 leading-none whitespace-nowrap;
+    background: linear-gradient(170deg, rgb(255 255 255 / 26%), rgb(255 255 255 / 6%) 55%), rgb(8 32 48 / 80%);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 16%),
+      inset 0 1px 0 rgb(255 255 255 / 48%),
+      0 10px 26px rgb(3 16 28 / 45%);
   }
 
   & .field-name {
@@ -351,30 +477,28 @@
 }
 
 @utility verdict-card {
-  @apply rounded-card border border-line bg-surface;
-  box-shadow: inset 4px 0 0 var(--accent), var(--shadow);
-  background-image: linear-gradient(95deg, color-mix(in srgb, var(--accent-soft) 45%, var(--surface)) 0%, var(--surface) 44%);
+  @apply rounded-card;
+  --tone: var(--accent);
+  background:
+    radial-gradient(70% 160% at 0% 0%, color-mix(in srgb, var(--tone) 20%, transparent), transparent), var(--glass-face);
+  box-shadow: var(--glass-edge), var(--shadow);
 }
 
 @utility verdict-good {
-  box-shadow: inset 4px 0 0 var(--good), var(--shadow);
-  background-image: linear-gradient(95deg, color-mix(in srgb, var(--good) 9%, var(--surface)) 0%, var(--surface) 46%);
+  --tone: var(--good);
 }
 
 @utility verdict-bad {
-  box-shadow: inset 4px 0 0 var(--bad), var(--shadow);
-  background-image: linear-gradient(95deg, color-mix(in srgb, var(--bad) 9%, var(--surface)) 0%, var(--surface) 46%);
+  --tone: var(--bad);
 }
 
 @utility bg-bar {
   background-image: var(--bar);
 }
 
-/* Floor-to-ceiling bar track: a strip of turf with a yard line every 10%. */
+/* Floor-to-ceiling bar track. */
 @utility range-track {
-  background:
-    repeating-linear-gradient(90deg, rgb(244 247 238 / 55%) 0 1px, transparent 1px 10%),
-    repeating-linear-gradient(90deg, var(--turf-a) 0 10%, var(--turf-b) 10% 20%);
+  background: var(--surface-3);
 }
 
 @utility eyebrow {
@@ -387,7 +511,7 @@
 
 /* Inputs and selects share one height, border and focus ring. */
 @utility control {
-  @apply h-9 rounded-control border border-line bg-surface px-3 text-[14px] text-fg transition-[border-color,box-shadow] duration-150;
+  @apply h-11 rounded-control border border-line bg-surface-2 px-3.5 text-[15px] text-fg max-tab:text-[16px] transition-[border-color,box-shadow] duration-150;
 
   &:hover {
     border-color: color-mix(in srgb, var(--text) 25%, var(--border));
@@ -404,19 +528,24 @@
 }
 
 @utility control-select {
-  @apply cursor-pointer appearance-none bg-no-repeat pr-[34px] font-semibold;
+  & option {
+    color: var(--text);
+    background: var(--surface);
+  }
+
+  @apply cursor-pointer appearance-none bg-no-repeat truncate pr-[34px] font-medium;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%239bb8c0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 12px center;
 }
 
 @utility control-search {
-  @apply bg-no-repeat pl-[34px];
+  @apply bg-no-repeat pl-[38px];
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239bb8c0' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
-  background-position: 11px center;
+  background-position: 14px center;
 }
 
 @utility pill {
-  @apply h-9 shrink-0 rounded-full border border-line bg-surface px-[15px] text-[13px] font-bold text-muted transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98];
+  @apply h-10 shrink-0 rounded-full border border-line bg-surface-2 px-4 text-[14px] font-semibold text-muted transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98];
 
   &:hover:not(.pill-on) {
     @apply text-fg;
@@ -429,7 +558,7 @@
 }
 
 @utility icon-btn {
-  @apply grid size-7 place-items-center rounded-md border text-[13px] font-bold transition-[color,background-color,border-color,transform] duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35;
+  @apply grid size-9 place-items-center rounded-full border text-[15px] font-bold transition-[color,background-color,border-color,transform] duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35;
 }
 
 /*
@@ -440,7 +569,7 @@
   @apply w-full border-collapse tabular-nums;
 
   :where(&) :where(th) {
-    @apply border-b border-line bg-surface-2 px-3.5 py-[11px] text-left text-[11px] font-bold tracking-[0.08em] whitespace-nowrap text-muted uppercase;
+    @apply border-b border-line px-3.5 py-3 text-left text-[13px] font-medium whitespace-nowrap text-muted;
   }
 
   :where(&) :where(td) {
@@ -506,32 +635,45 @@
 }
 
 /*
- * The glass nav (components/SiteHeader.tsx). Colors are light-dark() pairs. An island over a night
- * banner is always dark, whatever the theme.
+ * The glass nav (components/SiteHeader.tsx) and the controls that match it. Colors are light-dark()
+ * pairs. The bar over a night banner is always dark, whatever the theme.
  */
 @layer components {
-  .site-header {
-    @apply pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto grid max-w-[1328px] grid-cols-[1fr_auto_1fr] items-start gap-3 px-6 pt-4;
+  /* The site's name on phones. It is part of the page, so it scrolls away. */
+  .brand-row {
+    @apply relative z-20 flex h-(--nav-space) items-center justify-between px-3.5 text-white nav:hidden;
+    color-scheme: dark;
 
-    @variant max-nav {
-      @apply flex justify-between px-3 pt-3;
+    /* Without a night banner under it, it takes the theme's colors. */
+    #app:not(:has(.full-bleed)) & {
+      color: var(--text);
+      color-scheme: inherit;
     }
+  }
 
-    /* Past the banner, rows scrolling up behind the glass fade out so they don't show sharply between the pieces. */
-    &:not(:has(.island-logo.over-night))::before {
-      @apply absolute inset-x-[calc(50%-50vw)] top-0 h-(--header-h);
-      content: '';
-      background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 60%, transparent));
+  /* Takes no room, so the bar floats over the page and stays at the top of the window. */
+  .nav-dock {
+    @apply sticky top-3.5 z-20 h-0 shrink-0 px-5 max-nav:top-2 max-nav:px-2.5;
+  }
+
+  .nav-bar {
+    @apply mx-auto max-w-[1160px] justify-between gap-2 max-nav:max-w-[560px] max-nav:p-1;
+
+    /* With room to spare, the page links keep the exact middle on every page. */
+    @variant wide {
+      @apply grid grid-cols-[1fr_auto_1fr];
+
+      & > :last-child {
+        @apply justify-self-end;
+      }
     }
   }
 
   .glass-island {
     --glass-ink: light-dark(#0c1f2a, #ffffff);
     --glass-soft: light-dark(#25404c, #f1f7f8);
-    --glass-tint: light-dark(rgb(255 255 255 / 66%), rgb(13 44 61 / 60%));
+    --glass-tint: light-dark(rgb(255 255 255 / 72%), rgb(13 40 57 / 66%));
     --glass-hover: light-dark(rgb(12 31 42 / 8%), rgb(255 255 255 / 11%));
-    --glass-on: light-dark(rgb(255 255 255 / 88%), rgb(255 255 255 / 16%));
-    --glass-well: light-dark(rgb(12 42 58 / 12%), rgb(0 8 15 / 28%));
     --glass-rim: light-dark(#ffffff, rgb(255 255 255 / 72%));
     --glass-rim-dim: light-dark(rgb(255 255 255 / 50%), rgb(255 255 255 / 15%));
     --glass-gloss: rgb(255 255 255 / 17%);
@@ -539,14 +681,10 @@
     @apply pointer-events-auto relative flex items-center p-1.5;
     color: var(--glass-ink);
 
+    /* The turf and the players pass behind it, so it needs enough tint to keep its labels readable. */
     &.over-night {
-      --glass-tint: rgb(11 42 64 / 26%);
+      --glass-tint: rgb(8 34 50 / 56%);
       color-scheme: dark;
-    }
-
-    /* Over the turf and the players the glass needs more tint to keep its labels readable. */
-    .scrolled &.over-night {
-      --glass-tint: rgb(6 32 47 / 64%);
     }
 
     & :focus-visible {
@@ -587,7 +725,11 @@
     &::after {
       @apply absolute inset-0 opacity-0 transition-opacity duration-300;
       content: '';
-      background: radial-gradient(150px 90px at var(--shine-x, 50%) var(--shine-y, 0), rgb(255 255 255 / 18%), transparent);
+      background: radial-gradient(
+        150px 90px at var(--shine-x, 50%) var(--shine-y, 0),
+        rgb(255 255 255 / 18%),
+        transparent
+      );
     }
 
     .glass-island:hover > &::after {
@@ -609,132 +751,165 @@
     stroke-linejoin: round;
   }
 
-  .island-logo {
-    @apply justify-self-start pr-[18px] pl-3.5 transition-[padding] duration-400;
-  }
-
   .logo-link {
-    @apply relative flex min-h-11 items-center gap-[11px] text-[15px] leading-[1.12] font-bold whitespace-nowrap no-underline transition-[gap] duration-400;
+    @apply relative flex min-h-11 items-center gap-2.5 text-[16px] leading-[1.12] font-bold whitespace-nowrap no-underline;
     color: inherit;
     font-stretch: 88%;
-  }
 
-  .logo-name {
-    @apply max-w-[150px] overflow-hidden transition-[max-width,opacity] duration-400;
-
-    @media (max-width: 23rem) {
-      @apply hidden;
+    .nav-bar & {
+      @apply pr-2 pl-3 text-[15px];
     }
-  }
 
-  /* Once you scroll, the logo piece shrinks to the ball. */
-  .scrolled {
-    @variant nav {
-      & .island-logo {
-        @apply px-3;
-      }
-
-      & .logo-link {
-        @apply gap-0;
-      }
-
-      & .logo-name {
-        @apply max-w-0 opacity-0;
-      }
+    .nav-bar & .logo-name {
+      @apply max-w-[150px] whitespace-normal max-wide:hidden;
     }
   }
 
   .glass-links {
-    @apply relative flex w-full gap-0.5;
+    @apply relative flex gap-0.5 max-nav:w-full max-nav:gap-0;
 
-    & a {
-      @apply relative flex min-h-11 items-center rounded-full px-[15px] text-[16px] font-semibold whitespace-nowrap no-underline transition-colors duration-200;
+    & a,
+    & button {
+      @apply relative flex min-h-11 items-center justify-center rounded-full px-[15px] text-[16px] font-semibold whitespace-nowrap no-underline transition-colors duration-200 max-nav:grow max-nav:px-1.5 max-nav:text-[15px];
       color: var(--glass-soft);
     }
 
     & a:hover {
       color: var(--glass-ink);
-      background: var(--glass-hover);
     }
 
     & a[aria-current='page'] {
-      color: #10202a;
-      background: none;
+      color: var(--glass-ink);
     }
 
-    & .glass-icon {
-      @apply nav:hidden;
+    & .menu-button {
+      @apply max-w-12 min-w-11;
     }
   }
 
+  /* The chip of clear glass under the current item. */
   .glass-marker {
-    @apply absolute inset-y-0 left-0 rounded-full;
-    background: linear-gradient(#ffe27a, #ffd21f 48%, #ffca00);
+    @apply pointer-events-none absolute inset-y-0 left-0 rounded-full;
+    background: var(--chip);
     box-shadow:
-      inset 0 1px 0 #fffbe0,
-      inset 0 -1px 0 #fff3b0,
-      0 4px 16px rgb(255 210 31 / 35%);
-  }
+      inset 0 0 0 1px rgb(255 255 255 / 12%),
+      inset 0 1px 0 rgb(255 255 255 / 55%),
+      0 3px 12px rgb(0 8 15 / 20%);
 
-  .island-nav {
-    @variant max-nav {
-      @apply fixed inset-x-3 bottom-3 mx-auto max-w-[560px];
-
-      &.over-night {
-        --glass-tint: rgb(6 32 47 / 64%);
-      }
-
-      & .glass-links {
-        @apply gap-0;
-      }
-
-      & .glass-links a {
-        @apply min-h-[52px] flex-[1_1_0] flex-col justify-center gap-px px-px text-[12px] leading-[1.2];
-        font-stretch: 75%;
-      }
+    .over-night & {
+      background: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 17%));
     }
-
-    @media (max-width: 23rem) {
-      & .glass-links a {
-        @apply text-[11px];
-      }
-    }
-  }
-
-  .island-tools {
-    @apply gap-1 justify-self-end;
   }
 
   .glass-btn {
     @apply relative grid h-11 min-w-11 place-items-center rounded-full transition-colors duration-200;
-    color: var(--glass-soft);
+    color: inherit;
 
     &:hover {
-      color: var(--glass-ink);
-      background: var(--glass-hover);
+      background: light-dark(rgb(12 31 42 / 8%), rgb(255 255 255 / 11%));
     }
   }
 
-  .glass-switch {
-    @apply relative flex rounded-full p-[3px];
-    background: var(--glass-well);
-    box-shadow: inset 0 1px 3px var(--glass-well);
+  .segmented {
+    @apply relative flex rounded-full;
+    background: var(--well);
+    box-shadow: inset 0 1px 3px rgb(0 8 15 / 16%);
 
     & button {
-      @apply h-[38px] min-w-11 rounded-full px-[9px] text-[14px] font-semibold transition-colors duration-200;
+      @apply relative h-11 min-w-0 grow rounded-full px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors duration-200 max-tab:px-2;
+      color: var(--muted);
+    }
+
+    & button:hover,
+    & button[aria-checked='true'] {
+      color: var(--text);
+    }
+
+    .glass-island & button {
+      @apply px-3 text-[14px];
       color: var(--glass-soft);
     }
 
-    & button:hover {
-      color: var(--glass-ink);
+    .glass-island.over-night & {
+      background: rgb(0 6 12 / 30%);
     }
 
-    & button[aria-checked='true'] {
+    .glass-island & button[aria-checked='true'] {
       color: var(--glass-ink);
-      background: var(--glass-on);
-      box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 35%),
-        0 1px 4px var(--glass-cast);
+    }
+  }
+
+  .nav-menu {
+    @apply absolute top-[62px] right-2.5 grid w-[min(330px,calc(100vw-20px))] gap-1 p-2.5 text-fg;
+    animation: var(--animate-modal);
+  }
+
+  .menu-link {
+    @apply flex min-h-12 items-center rounded-control px-3.5 text-[17px] font-semibold text-fg no-underline;
+
+    &:hover,
+    &[aria-current='page'] {
+      @apply bg-surface-2;
+    }
+  }
+
+  .menu-setting {
+    @apply grid gap-1.5 border-t border-line px-1 pt-2.5 pb-1 text-[14px] font-medium text-muted;
+
+    & > span {
+      @apply px-2.5;
+    }
+  }
+
+  .filter-bar {
+    @apply mt-4 flex flex-wrap items-center gap-2.5 p-3 max-tab:p-2.5;
+  }
+
+  .filter-positions {
+    @apply max-tab:w-full;
+  }
+
+  .filter-toggle {
+    @apply relative grid w-11 shrink-0 place-items-center px-0;
+  }
+
+  .filter-count {
+    @apply absolute -top-1 -right-1 grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent;
+  }
+
+  .filter-more {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2.5 max-tab:w-full;
+  }
+
+  .filter-toggles {
+    @apply flex flex-wrap gap-x-5 gap-y-1 max-tab:w-full max-tab:flex-col;
+  }
+
+  .filter-players {
+    @apply ml-auto px-1.5 text-[13px] text-muted max-tab:hidden;
+  }
+
+  .toggle {
+    @apply flex min-h-11 cursor-pointer items-center gap-2.5 px-1 text-[14px] font-medium text-fg max-tab:flex-row-reverse max-tab:justify-between max-tab:text-[16px];
+
+    & input {
+      @apply relative h-[26px] w-11 shrink-0 cursor-pointer appearance-none rounded-full transition-colors duration-200;
+      background: var(--surface-3);
+      box-shadow: inset 0 1px 3px rgb(0 8 15 / 20%);
+    }
+
+    & input::before {
+      @apply absolute top-[3px] left-[3px] size-5 rounded-full bg-white transition-transform duration-200 ease-snap;
+      content: '';
+      box-shadow: 0 1px 4px rgb(0 8 15 / 35%);
+    }
+
+    & input:checked {
+      background: #34a563;
+    }
+
+    & input:checked::before {
+      transform: translateX(18px);
     }
   }
 }

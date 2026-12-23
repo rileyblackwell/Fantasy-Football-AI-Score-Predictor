@@ -61,7 +61,7 @@ export default function TradeBalanceChart({ weeks }: { weeks: WeekRow[] }) {
             <span className="font-bold text-fg">
               Week {hoveredWeek.week}{' '}
               {isPlayoffWeek(hoveredWeek.week) ? (
-                <span className="ml-1 rounded-sm bg-accent-soft px-1.5 py-px text-[10px] font-extrabold text-accent uppercase">
+                <span className="ml-1 rounded-sm bg-accent-soft px-1.5 py-px text-[12px] font-semibold text-accent">
                   Playoffs
                 </span>
               ) : null}
@@ -107,7 +107,7 @@ export default function TradeBalanceChart({ weeks }: { weeks: WeekRow[] }) {
               rx="8"
             />
             <text
-              className="fill-accent font-sans text-[10px] font-extrabold tracking-[0.08em] uppercase"
+              className="fill-accent font-sans text-[12px] font-semibold"
               x={playoffSpan.center}
               y={PAD.top - 7}
               textAnchor="middle"
