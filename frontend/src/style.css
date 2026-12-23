@@ -117,8 +117,9 @@
   /* The site's layout breakpoint: max-tab: matches phones and narrow windows. */
   --breakpoint-tab: 45rem;
 
-  /* Where the page links fit in the top bar. max-nav: moves them to a bottom tab bar. */
-  --breakpoint-nav: 73.75rem;
+  /* Where the nav fits on one row. max-nav: gives the page links a second row. wide: has room for every label. */
+  --breakpoint-nav: 56.25rem;
+  --breakpoint-wide: 73.75rem;
 
   --radius-control: 8px;
   --radius-card: 12px;
@@ -189,10 +190,16 @@
 @layer base {
   html {
     --header-h: 76px;
+    /* Where sticky toolbars stop. Lower than --header-h while the phone nav is down to one row. */
+    --toolbar-top: var(--header-h);
     scroll-padding-top: var(--header-h);
 
     @variant max-nav {
-      --header-h: 72px;
+      --header-h: 124px;
+
+      &:has(.site-header.reading) {
+        --toolbar-top: 64px;
+      }
     }
   }
 
@@ -511,15 +518,20 @@
  */
 @layer components {
   .site-header {
-    @apply pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto grid max-w-[1328px] grid-cols-[1fr_auto_1fr] items-start gap-3 px-6 pt-4;
+    @apply pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto flex max-w-[1328px] items-start justify-between gap-3 px-6 pt-4;
+
+    /* With room to spare, the page links sit in the exact middle. */
+    @variant wide {
+      @apply grid grid-cols-[1fr_auto_1fr];
+    }
 
     @variant max-nav {
-      @apply flex justify-between px-3 pt-3;
+      @apply flex-wrap gap-x-3 gap-y-1.5 px-3 pt-2;
     }
 
     /* Past the banner, rows scrolling up behind the glass fade out so they don't show sharply between the pieces. */
     &:not(:has(.island-logo.over-night))::before {
-      @apply absolute inset-x-[calc(50%-50vw)] top-0 h-(--header-h);
+      @apply absolute inset-x-[calc(50%-50vw)] top-0 h-(--toolbar-top) transition-[height] duration-300 ease-snap;
       content: '';
       background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 60%, transparent));
     }
@@ -622,6 +634,10 @@
   .logo-name {
     @apply max-w-[150px] overflow-hidden transition-[max-width,opacity] duration-400;
 
+    @variant max-wide {
+      @apply nav:hidden;
+    }
+
     @media (max-width: 23rem) {
       @apply hidden;
     }
@@ -629,7 +645,7 @@
 
   /* Once you scroll, the logo piece shrinks to the ball. */
   .scrolled {
-    @variant nav {
+    @variant wide {
       & .island-logo {
         @apply px-3;
       }
@@ -661,10 +677,6 @@
       color: #10202a;
       background: none;
     }
-
-    & .glass-icon {
-      @apply nav:hidden;
-    }
   }
 
   .glass-marker {
@@ -676,27 +688,33 @@
       0 4px 16px rgb(255 210 31 / 35%);
   }
 
-  .island-nav {
-    @variant max-nav {
-      @apply fixed inset-x-3 bottom-3 mx-auto max-w-[560px];
+  @variant max-nav {
+    .island-logo,
+    .island-tools {
+      @apply py-0.5 transition-[translate,opacity,visibility] duration-300 ease-snap;
+    }
 
-      &.over-night {
-        --glass-tint: rgb(6 32 47 / 64%);
-      }
+    .island-nav {
+      @apply order-1 mx-auto w-full max-w-[560px] p-0.5 transition-[translate] duration-300 ease-snap;
 
       & .glass-links {
-        @apply gap-0;
+        @apply justify-between gap-0;
       }
 
       & .glass-links a {
-        @apply min-h-[52px] flex-[1_1_0] flex-col justify-center gap-px px-px text-[12px] leading-[1.2];
+        @apply grow justify-center px-1 text-[clamp(12px,3.55vw,16px)];
         font-stretch: 75%;
       }
     }
 
-    @media (max-width: 23rem) {
-      & .glass-links a {
-        @apply text-[11px];
+    .reading {
+      & .island-logo,
+      & .island-tools {
+        @apply invisible -translate-y-3 opacity-0;
+      }
+
+      & .island-nav {
+        @apply -translate-y-[54px];
       }
     }
   }

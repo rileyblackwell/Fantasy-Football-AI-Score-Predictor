@@ -38,32 +38,13 @@ const THEME_ICONS: Record<Theme, ReactNode> = {
   ),
 }
 
-/** The pages in the nav. Icons only show in the phone tab bar. */
-const LINKS: { to: string; label: string; icon: ReactNode }[] = [
-  { to: '/', label: 'Projections', icon: <path d="M4 20v-9M9.3 20V5M14.7 20v-7M20 20V8" /> },
-  { to: '/start-sit', label: 'Start/Sit', icon: <path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4" /> },
-  { to: '/trade', label: 'Trade', icon: <path d="M3 8h17M16 4l4 4-4 4M21 16H4M8 12l-4 4 4 4" /> },
-  {
-    to: '/waivers',
-    label: 'Waivers',
-    icon: (
-      <>
-        <circle cx="9" cy="8" r="4" />
-        <path d="M2 20c0-4 3-6 7-6s7 2 7 6M19 6v6M16 9h6" />
-      </>
-    ),
-  },
-  { to: '/accuracy', label: 'Scorecard', icon: <path d="M4 4h16v16H4zM8 12l3 3 5-6" /> },
-  {
-    to: '/about',
-    label: 'How it works',
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.2 1-1.2 1.9M12 16.9v.1" />
-      </>
-    ),
-  },
+const LINKS = [
+  { to: '/', label: 'Projections' },
+  { to: '/start-sit', label: 'Start/Sit' },
+  { to: '/trade', label: 'Trade' },
+  { to: '/waivers', label: 'Waivers' },
+  { to: '/accuracy', label: 'Scorecard' },
+  { to: '/about', label: 'How it works' },
 ]
 
 interface Props {
@@ -73,7 +54,7 @@ interface Props {
   onSearch: () => void
 }
 
-/** Three pieces of glass over the page: the logo, the pages and the tools. On phones the pages become a bottom tab bar. */
+/** Three pieces of glass over the page: the logo, the pages and the tools. On phones the pages get a row of their own. */
 export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
   const scoring = useScoring()
   const theme = useTheme()
@@ -81,9 +62,19 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
   const marker = useRef<HTMLSpanElement>(null)
   useMarker(nav, marker, pathname)
 
+  // On phones the logo and tools step aside while you scroll down, and come back when you scroll up.
   const [scrolled, setScrolled] = useState(false)
+  const [reading, setReading] = useState(false)
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 60)
+    let last = window.scrollY
+    const update = () => {
+      const y = window.scrollY
+      setScrolled(y > 60)
+      if (y <= 60) setReading(false)
+      else if (Math.abs(y - last) < 8) return
+      else setReading(y > last)
+      last = y
+    }
     update()
     window.addEventListener('scroll', update, { passive: true })
     return () => window.removeEventListener('scroll', update)
@@ -93,7 +84,7 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
   const nextFormat = formats[(formats.findIndex(([value]) => value === scoring) + 1) % formats.length]
 
   return (
-    <header className={clsx('site-header', scrolled && 'scrolled')}>
+    <header className={clsx('site-header', scrolled && 'scrolled', reading && 'reading')}>
       <GlassIsland className="island-logo">
         <Link className="logo-link" to="/" aria-label="Fantasy Football Score Predictor home">
           <svg className="size-8 shrink-0" viewBox="0 0 40 40" aria-hidden="true">
@@ -116,10 +107,9 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
       <GlassIsland className="island-nav">
         <nav className="glass-links" aria-label="Main" ref={nav}>
           <span className="glass-marker" ref={marker} aria-hidden="true" />
-          {LINKS.map(({ to, label, icon }) => (
+          {LINKS.map(({ to, label }) => (
             <NavLink key={to} to={to} end={to === '/'}>
-              <Icon>{icon}</Icon>
-              <span>{label}</span>
+              {label}
             </NavLink>
           ))}
         </nav>
@@ -127,16 +117,16 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
       <GlassIsland className="island-tools">
         {showScoring ? (
           <>
-            <div className="glass-switch max-nav:hidden" id="header-scoring-switch" role="radiogroup" aria-label="Scoring format">
+            <div className="glass-switch max-wide:hidden" id="header-scoring-switch" role="radiogroup" aria-label="Scoring format">
               {formats.map(([value, label]) => (
                 <button key={value} type="button" role="radio" aria-checked={scoring === value} onClick={() => setScoring(value)}>
                   {label}
                 </button>
               ))}
             </div>
-            {/* On phones one button steps through the formats. */}
+            {/* In narrow windows one button steps through the formats. */}
             <button
-              className="glass-btn px-2 text-[15px] font-bold nav:hidden"
+              className="glass-btn px-2 text-[15px] font-bold wide:hidden"
               id="header-scoring-step"
               type="button"
               aria-label={`Scoring: ${SCORING_LABELS[scoring]}. Switch to ${nextFormat[1]}`}

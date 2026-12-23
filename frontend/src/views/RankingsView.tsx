@@ -330,7 +330,7 @@ export default function RankingsView() {
           ))}
         </div>
       ) : null}
-      <div className="sticky top-(--header-h) z-10 -mx-2 mt-4 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-bg/88 px-2 py-2.5 backdrop-blur-md max-tab:gap-y-2 max-tab:py-2">
+      <div className="sticky top-(--toolbar-top) z-10 transition-[top] duration-300 ease-snap -mx-2 mt-4 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2.5 bg-bg/88 px-2 py-2.5 backdrop-blur-md max-tab:gap-y-2 max-tab:py-2">
         <div
           className="inline-flex flex-wrap gap-1.5 max-tab:max-w-full max-tab:flex-nowrap max-tab:overflow-x-auto max-tab:[scrollbar-width:none]"
           role="tablist"
