@@ -114,8 +114,11 @@
   --font-sans: 'Saira', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Saira', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* The site's one layout breakpoint: max-tab: matches phones and narrow windows. */
+  /* The site's layout breakpoint: max-tab: matches phones and narrow windows. */
   --breakpoint-tab: 45rem;
+
+  /* Where the page links fit in the top bar. max-nav: moves them to a bottom tab bar. */
+  --breakpoint-nav: 73.75rem;
 
   --radius-control: 8px;
   --radius-card: 12px;
@@ -184,6 +187,15 @@
 }
 
 @layer base {
+  html {
+    --header-h: 76px;
+    scroll-padding-top: var(--header-h);
+
+    @variant max-nav {
+      --header-h: 72px;
+    }
+  }
+
   body {
     @apply min-h-screen bg-bg font-sans text-[15px] leading-normal text-fg antialiased;
     overflow-x: clip;
@@ -244,8 +256,9 @@
   @apply transition-[transform,box-shadow,border-color] duration-200 ease-snap hover:-translate-y-0.5 hover:shadow-card-hover;
 }
 
-/* Lets a banner run the full width of the window from inside the page column. */
+/* Lets a banner run the full width of the window, and up under the nav, from inside the page column. */
 @utility full-bleed {
+  margin-top: calc(-1 * (var(--header-h) + 1.75rem));
   margin-inline: calc(50% - 50vw);
 }
 
@@ -280,7 +293,7 @@
 
 /* The 3D stadium banner. Player cards are placed on the field by lib/stadium.ts. */
 @utility stadium {
-  @apply relative isolate h-[clamp(520px,68svh,700px)] overflow-hidden text-hero-fg;
+  @apply relative isolate h-[clamp(590px,76svh,770px)] overflow-hidden text-hero-fg;
   background: linear-gradient(#06182a, #12405a 45%, #175f31 60%, #1a6936);
 
   & canvas {
@@ -490,4 +503,238 @@
 
 @utility inj-questionable {
   @apply bg-q-soft text-q;
+}
+
+/*
+ * The glass nav (components/SiteHeader.tsx). Colors are light-dark() pairs. An island over a night
+ * banner is always dark, whatever the theme.
+ */
+@layer components {
+  .site-header {
+    @apply pointer-events-none fixed inset-x-0 top-0 z-20 mx-auto grid max-w-[1328px] grid-cols-[1fr_auto_1fr] items-start gap-3 px-6 pt-4;
+
+    @variant max-nav {
+      @apply flex justify-between px-3 pt-3;
+    }
+
+    /* Past the banner, rows scrolling up behind the glass fade out so they don't show sharply between the pieces. */
+    &:not(:has(.island-logo.over-night))::before {
+      @apply absolute inset-x-[calc(50%-50vw)] top-0 h-(--header-h);
+      content: '';
+      background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 60%, transparent));
+    }
+  }
+
+  .glass-island {
+    --glass-ink: light-dark(#0c1f2a, #ffffff);
+    --glass-soft: light-dark(#25404c, #f1f7f8);
+    --glass-tint: light-dark(rgb(255 255 255 / 66%), rgb(13 44 61 / 60%));
+    --glass-hover: light-dark(rgb(12 31 42 / 8%), rgb(255 255 255 / 11%));
+    --glass-on: light-dark(rgb(255 255 255 / 88%), rgb(255 255 255 / 16%));
+    --glass-well: light-dark(rgb(12 42 58 / 12%), rgb(0 8 15 / 28%));
+    --glass-rim: light-dark(#ffffff, rgb(255 255 255 / 72%));
+    --glass-rim-dim: light-dark(rgb(255 255 255 / 50%), rgb(255 255 255 / 15%));
+    --glass-gloss: rgb(255 255 255 / 17%);
+    --glass-cast: light-dark(rgb(12 42 58 / 19%), rgb(0 8 15 / 40%));
+    @apply pointer-events-auto relative flex items-center p-1.5;
+    color: var(--glass-ink);
+
+    &.over-night {
+      --glass-tint: rgb(11 42 64 / 26%);
+      color-scheme: dark;
+    }
+
+    /* Over the turf and the players the glass needs more tint to keep its labels readable. */
+    .scrolled &.over-night {
+      --glass-tint: rgb(6 32 47 / 64%);
+    }
+
+    & :focus-visible {
+      @apply rounded-full;
+      outline-color: light-dark(#0b5f7a, #ffd21f);
+      outline-offset: -3px;
+    }
+  }
+
+  .glass-pane {
+    @apply absolute inset-0 overflow-hidden rounded-full;
+    background: linear-gradient(var(--glass-gloss), transparent 46% 70%, rgb(255 255 255 / 9%)) var(--glass-tint);
+    backdrop-filter: blur(12px) saturate(1.6);
+    box-shadow:
+      inset 0 0 14px rgb(255 255 255 / 10%),
+      0 10px 34px var(--glass-cast),
+      0 1px 3px var(--glass-cast);
+    transition: background-color 350ms;
+
+    /* The lit rim: a gradient border, brightest where light would enter and leave. */
+    &::before {
+      @apply absolute inset-0 p-[1.25px];
+      content: '';
+      border-radius: inherit;
+      background: linear-gradient(
+        165deg,
+        var(--glass-rim),
+        var(--glass-rim-dim) 32%,
+        rgb(255 255 255 / 6%) 55%,
+        var(--glass-rim-dim) 74%,
+        var(--glass-rim)
+      );
+      mask:
+        linear-gradient(#000 0 0) content-box exclude,
+        linear-gradient(#000 0 0);
+    }
+
+    &::after {
+      @apply absolute inset-0 opacity-0 transition-opacity duration-300;
+      content: '';
+      background: radial-gradient(150px 90px at var(--shine-x, 50%) var(--shine-y, 0), rgb(255 255 255 / 18%), transparent);
+    }
+
+    .glass-island:hover > &::after {
+      @apply opacity-100;
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      background: light-dark(#ffffff, #0a2230);
+      backdrop-filter: none !important;
+    }
+  }
+
+  .glass-icon {
+    @apply size-[22px] shrink-0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .island-logo {
+    @apply justify-self-start pr-[18px] pl-3.5 transition-[padding] duration-400;
+  }
+
+  .logo-link {
+    @apply relative flex min-h-11 items-center gap-[11px] text-[15px] leading-[1.12] font-bold whitespace-nowrap no-underline transition-[gap] duration-400;
+    color: inherit;
+    font-stretch: 88%;
+  }
+
+  .logo-name {
+    @apply max-w-[150px] overflow-hidden transition-[max-width,opacity] duration-400;
+
+    @media (max-width: 23rem) {
+      @apply hidden;
+    }
+  }
+
+  /* Once you scroll, the logo piece shrinks to the ball. */
+  .scrolled {
+    @variant nav {
+      & .island-logo {
+        @apply px-3;
+      }
+
+      & .logo-link {
+        @apply gap-0;
+      }
+
+      & .logo-name {
+        @apply max-w-0 opacity-0;
+      }
+    }
+  }
+
+  .glass-links {
+    @apply relative flex w-full gap-0.5;
+
+    & a {
+      @apply relative flex min-h-11 items-center rounded-full px-[15px] text-[16px] font-semibold whitespace-nowrap no-underline transition-colors duration-200;
+      color: var(--glass-soft);
+    }
+
+    & a:hover {
+      color: var(--glass-ink);
+      background: var(--glass-hover);
+    }
+
+    & a[aria-current='page'] {
+      color: #10202a;
+      background: none;
+    }
+
+    & .glass-icon {
+      @apply nav:hidden;
+    }
+  }
+
+  .glass-marker {
+    @apply absolute inset-y-0 left-0 rounded-full;
+    background: linear-gradient(#ffe27a, #ffd21f 48%, #ffca00);
+    box-shadow:
+      inset 0 1px 0 #fffbe0,
+      inset 0 -1px 0 #fff3b0,
+      0 4px 16px rgb(255 210 31 / 35%);
+  }
+
+  .island-nav {
+    @variant max-nav {
+      @apply fixed inset-x-3 bottom-3 mx-auto max-w-[560px];
+
+      &.over-night {
+        --glass-tint: rgb(6 32 47 / 64%);
+      }
+
+      & .glass-links {
+        @apply gap-0;
+      }
+
+      & .glass-links a {
+        @apply min-h-[52px] flex-[1_1_0] flex-col justify-center gap-px px-px text-[12px] leading-[1.2];
+        font-stretch: 75%;
+      }
+    }
+
+    @media (max-width: 23rem) {
+      & .glass-links a {
+        @apply text-[11px];
+      }
+    }
+  }
+
+  .island-tools {
+    @apply gap-1 justify-self-end;
+  }
+
+  .glass-btn {
+    @apply relative grid h-11 min-w-11 place-items-center rounded-full transition-colors duration-200;
+    color: var(--glass-soft);
+
+    &:hover {
+      color: var(--glass-ink);
+      background: var(--glass-hover);
+    }
+  }
+
+  .glass-switch {
+    @apply relative flex rounded-full p-[3px];
+    background: var(--glass-well);
+    box-shadow: inset 0 1px 3px var(--glass-well);
+
+    & button {
+      @apply h-[38px] min-w-11 rounded-full px-[9px] text-[14px] font-semibold transition-colors duration-200;
+      color: var(--glass-soft);
+    }
+
+    & button:hover {
+      color: var(--glass-ink);
+    }
+
+    & button[aria-checked='true'] {
+      color: var(--glass-ink);
+      background: var(--glass-on);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 35%),
+        0 1px 4px var(--glass-cast);
+    }
+  }
 }

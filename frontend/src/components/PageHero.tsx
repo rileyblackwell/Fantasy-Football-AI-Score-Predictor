@@ -12,7 +12,7 @@ interface Props {
 /** The banner at the top of most pages: a night sky under floodlights, over a strip of turf. */
 export default function PageHero({ eyebrow, title, aside, children }: Props) {
   return (
-    <div className="hero-surface full-bleed -mt-7 px-5 pt-12 pb-24 max-tab:-mt-5 max-tab:px-3.5 max-tab:pt-8 max-tab:pb-20">
+    <div className="hero-surface full-bleed px-5 pt-[calc(var(--header-h)+2.5rem)] pb-24 max-tab:px-3.5 max-tab:pt-[calc(var(--header-h)+1.5rem)] max-tab:pb-20">
       <div className="relative z-1 mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-10 gap-y-6">
         <div className="max-w-[620px] min-w-0 flex-[1_1_440px]">
           <h1 className="hero-title">{title}</h1>
