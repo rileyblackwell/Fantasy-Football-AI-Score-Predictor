@@ -79,7 +79,7 @@ export default function StadiumHero({ title, players, mode = 'top', scoreboard, 
   }, [stadium, fieldKey])
 
   return (
-    <div className="stadium full-bleed -mt-7 max-tab:-mt-5">
+    <div className="stadium full-bleed">
       <div className={clsx('absolute inset-0', flat && 'stadium-flat')} ref={stage}>
         {onField.map((row) => (
           <Link
@@ -106,7 +106,7 @@ export default function StadiumHero({ title, players, mode = 'top', scoreboard, 
           </Link>
         ))}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-1 px-5 pt-9 max-tab:px-3.5 max-tab:pt-6">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-1 px-5 pt-[calc(var(--header-h)+1.5rem)] max-tab:px-3.5">
         <div className="mx-auto max-w-[1120px] text-center">
           <h1 className="hero-title">{title}</h1>
           <div className="mx-auto mt-2 max-w-[62ch] text-[17px] leading-[1.45] text-pretty text-white/85 [text-shadow:0_1px_14px_rgb(3_16_28/0.9)] max-tab:text-[15px] [&_strong]:font-bold [&_strong]:text-white">
