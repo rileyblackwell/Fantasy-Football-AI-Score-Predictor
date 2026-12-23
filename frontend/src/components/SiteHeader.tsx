@@ -77,8 +77,8 @@ interface Props {
 }
 
 /**
- * One glass bar with the pages in it, pinned to the top of the window so it never moves. In narrow windows
- * the site's name sits under the bar and scrolls away with the page, and the settings move into a menu.
+ * One glass bar with the pages in it, at the top of the page. It scrolls away with the page and does not
+ * follow the reader down. In narrow windows the site's name sits above it and the settings move into a menu.
  */
 export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
   const scoring = useScoring()
@@ -123,6 +123,18 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
 
   return (
     <header className="contents">
+      <div className="brand-row">
+        <Logo />
+        <button
+          className="glass-btn"
+          id="brand-search"
+          type="button"
+          aria-label="Search players and pages"
+          onClick={onSearch}
+        >
+          {searchIcon}
+        </button>
+      </div>
       <div className="nav-dock">
         <GlassIsland className="nav-bar">
           <div className="max-nav:hidden">
@@ -201,18 +213,6 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
             </div>
           </div>
         ) : null}
-      </div>
-      <div className="brand-row">
-        <Logo />
-        <button
-          className="glass-btn"
-          id="brand-search"
-          type="button"
-          aria-label="Search players and pages"
-          onClick={onSearch}
-        >
-          {searchIcon}
-        </button>
       </div>
     </header>
   )
