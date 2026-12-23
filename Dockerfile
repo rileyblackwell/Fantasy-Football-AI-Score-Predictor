@@ -1,4 +1,4 @@
-# --- Build the Vue frontend ---------------------------------------------------------------
+# --- Build the React frontend ---------------------------------------------------------------
 FROM node:22-slim AS frontend
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./

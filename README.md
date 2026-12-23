@@ -5,7 +5,7 @@ A web app that projects weekly fantasy points (PPR, half-PPR and standard) for e
 Live at https://fantasy-football-score-predictor.up.railway.app
 
 - **Backend:** Django + Django REST Framework, Postgres in production (SQLite locally)
-- **Frontend:** Vue 3 + Vite + TypeScript, built and served by Django (WhiteNoise)
+- **Frontend:** React 19 + Vite + TypeScript, built and served by Django (WhiteNoise)
 - **Model:** LightGBM gradient boosting, trained on CPU in a few seconds
 - **Data:** [nflverse](https://github.com/nflverse) via `nflreadpy` (weekly stats, schedules with Vegas lines, rosters, injury reports, depth charts) and FantasyPros expert consensus rankings archived by [DynastyProcess](https://github.com/dynastyprocess/data)
 - **Hosting:** Railway (web service, Postgres, and a daily cron service)
@@ -95,7 +95,7 @@ cd frontend && npm test
 
 ## Deploying on Railway
 
-The root `Dockerfile` builds the Vue app and the Django image. One project holds three services:
+The root `Dockerfile` builds the React app and the Django image. One project holds three services:
 
 | Service | Start command | Notes |
 | --- | --- | --- |

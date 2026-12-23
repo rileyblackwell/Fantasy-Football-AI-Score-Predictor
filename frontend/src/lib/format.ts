@@ -132,3 +132,9 @@ export function formatStatLine(
   if (position === 'RB') return `${line.rush} · ${line.rec}`
   return line.rec
 }
+
+/** "Christian McCaffrey" as "C. McCaffrey"; single names stay whole. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  return parts.length >= 2 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : name
+}

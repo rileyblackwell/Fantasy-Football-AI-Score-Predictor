@@ -319,7 +319,7 @@ def accuracy(request):
 
 
 def spa(request, path: str = ""):
-    """Serve the built Vue app for any non-API route so client-side routing works on refresh."""
+    """Serve the built React app for any non-API route so client-side routing works on refresh."""
     index = settings.FRONTEND_DIST / "index.html"
     if not index.exists():
         return JsonResponse({"detail": "Frontend not built. Run `npm run build` in frontend/."}, status=404)

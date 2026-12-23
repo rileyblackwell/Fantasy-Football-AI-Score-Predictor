@@ -1,39 +1,68 @@
-import { ref, watch } from 'vue'
+import { useSyncExternalStore } from 'react'
 import type { Scoring } from './api'
 import { MAX_PICKS } from './startSit'
 
-function readScoring(): Scoring {
+/** A value shared across pages. Components read it with a hook, and anything can set it. */
+export interface Store<T> {
+  get: () => T
+  set: (value: T) => void
+  subscribe: (listener: () => void) => () => void
+}
+
+export function createStore<T>(initial: T, onChange?: (value: T) => void): Store<T> {
+  let value = initial
+  const listeners = new Set<() => void>()
+  return {
+    get: () => value,
+    set(next) {
+      if (Object.is(next, value)) return
+      value = next
+      onChange?.(next)
+      for (const listener of listeners) listener()
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+}
+
+export function useStore<T>(store: Store<T>): T {
+  return useSyncExternalStore(store.subscribe, store.get)
+}
+
+function read(key: string): string | null {
   try {
-    const saved = localStorage.getItem('scoring')
-    if (saved === 'ppr' || saved === 'half' || saved === 'std') return saved
+    return localStorage.getItem(key)
+  } catch {
+    return null // storage unavailable
+  }
+}
+
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
   } catch {
     /* storage unavailable */
   }
-  return 'ppr'
+}
+
+function readScoring(): Scoring {
+  const saved = read('scoring')
+  return saved === 'half' || saved === 'std' ? saved : 'ppr'
 }
 
 /** The scoring format is shared across pages and remembered between visits. */
-export const scoring = ref<Scoring>(readScoring())
-
-watch(scoring, (value) => {
-  try {
-    localStorage.setItem('scoring', value)
-  } catch {
-    /* storage unavailable */
-  }
-})
+const scoringStore = createStore<Scoring>(readScoring(), (value) => save('scoring', value))
+export const useScoring = () => useStore(scoringStore)
+export const setScoring = scoringStore.set
 
 export type Theme = 'system' | 'light' | 'dark'
 const THEME_ORDER: Theme[] = ['dark', 'light', 'system']
 
 function readTheme(): Theme {
-  try {
-    const saved = localStorage.getItem('theme')
-    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved
-  } catch {
-    /* storage unavailable */
-  }
-  return 'dark'
+  const saved = read('theme')
+  return saved === 'light' || saved === 'system' ? saved : 'dark'
 }
 
 function applyTheme(value: Theme) {
@@ -43,63 +72,38 @@ function applyTheme(value: Theme) {
 }
 
 /** Site color theme: dark by default; can be switched to light or to follow the OS. */
-export const theme = ref<Theme>(readTheme())
-applyTheme(theme.value)
-
-watch(theme, (value) => {
+const themeStore = createStore<Theme>(readTheme(), (value) => {
   applyTheme(value)
-  try {
-    localStorage.setItem('theme', value)
-  } catch {
-    /* storage unavailable */
-  }
+  save('theme', value)
 })
+applyTheme(themeStore.get())
+export const useTheme = () => useStore(themeStore)
 
 export function cycleTheme() {
-  theme.value = THEME_ORDER[(THEME_ORDER.indexOf(theme.value) + 1) % THEME_ORDER.length]
+  themeStore.set(THEME_ORDER[(THEME_ORDER.indexOf(themeStore.get()) + 1) % THEME_ORDER.length])
 }
 
 function readRoster(): string[] {
   try {
-    const raw = localStorage.getItem('roster')
-    if (!raw) return []
-    const parsed: unknown = JSON.parse(raw)
+    const parsed: unknown = JSON.parse(read('roster') ?? '[]')
     if (!Array.isArray(parsed)) return []
-    const seen = new Set<string>()
-    for (const id of parsed) {
-      if (typeof id === 'string' && id.trim()) seen.add(id.trim())
-    }
-    return [...seen]
+    return [...new Set(parsed.filter((id): id is string => typeof id === 'string' && !!id.trim()).map((id) => id.trim()))]
   } catch {
     return []
   }
 }
 
-/** Local "My Roster" watchlist remembered across visits in localStorage. */
-export const roster = ref<string[]>(readRoster())
-
-watch(
-  roster,
-  (ids) => {
-    try {
-      localStorage.setItem('roster', JSON.stringify(ids))
-    } catch {
-      /* storage unavailable */
-    }
-  },
-  { deep: true },
-)
+/** Local "My team" watchlist remembered across visits in localStorage. */
+const rosterStore = createStore<string[]>(readRoster(), (ids) => save('roster', JSON.stringify(ids)))
+export const useRoster = () => useStore(rosterStore)
 
 export function isOnRoster(id: string): boolean {
-  return roster.value.includes(id)
+  return rosterStore.get().includes(id)
 }
 
 export function toggleRoster(id: string): void {
-  roster.value = roster.value.includes(id) ? roster.value.filter((p) => p !== id) : [...roster.value, id]
-}
-
-export function clearRoster(): void {
-  roster.value = []
+  const ids = rosterStore.get()
+  rosterStore.set(ids.includes(id) ? ids.filter((p) => p !== id) : [...ids, id])
 }
 
 export interface ComparePick {
@@ -111,25 +115,23 @@ export interface ComparePick {
 }
 
 /** Cross-page Quick-Compare tray for sending players from Projections or Waivers into Start/Sit. */
-export const compareList = ref<ComparePick[]>([])
+const compareStore = createStore<ComparePick[]>([])
+export const useCompareList = () => useStore(compareStore)
 
 export function isComparing(id: string): boolean {
-  return compareList.value.some((p) => p.player_id === id)
+  return compareStore.get().some((p) => p.player_id === id)
 }
 
 export function toggleCompare(pick: ComparePick): void {
-  if (isComparing(pick.player_id)) {
-    compareList.value = compareList.value.filter((p) => p.player_id !== pick.player_id)
-  } else if (compareList.value.length < MAX_PICKS) {
-    compareList.value = [...compareList.value, pick]
-  }
+  const list = compareStore.get()
+  if (isComparing(pick.player_id)) removeCompare(pick.player_id)
+  else if (list.length < MAX_PICKS) compareStore.set([...list, pick])
 }
 
 export function removeCompare(id: string): void {
-  compareList.value = compareList.value.filter((p) => p.player_id !== id)
+  compareStore.set(compareStore.get().filter((p) => p.player_id !== id))
 }
 
 export function clearCompare(): void {
-  compareList.value = []
+  compareStore.set([])
 }
-

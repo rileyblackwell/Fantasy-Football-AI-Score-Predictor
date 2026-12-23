@@ -1,0 +1,39 @@
+import { useState } from 'react'
+import { team, useSummary } from '../lib/summary'
+
+/** A player's headshot in a ring of their team color, or their initials when there is no photo. */
+export default function PlayerAvatar({
+  src,
+  name,
+  teamAbbr,
+  size = 40,
+}: {
+  src: string
+  name: string
+  teamAbbr: string
+  size?: number
+}) {
+  useSummary()
+  const [failedSrc, setFailedSrc] = useState('')
+  const failed = failedSrc === src
+  const ring = team(teamAbbr)?.color || 'var(--border)'
+  const initials = name
+    .replace(' D/ST', '')
+    .split(' ')
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+
+  return (
+    <span
+      className="relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-surface-3"
+      style={{ width: `${size}px`, height: `${size}px`, boxShadow: `0 0 0 2px ${ring}` }}
+    >
+      {src && !failed ? (
+        <img className="size-full object-cover" src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
+      ) : (
+        <span className="font-display text-[0.85em] font-bold text-muted">{initials}</span>
+      )}
+    </span>
+  )
+}
