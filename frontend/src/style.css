@@ -213,7 +213,7 @@
 
     @variant max-nav {
       --header-h: 112px;
-      --nav-space: 56px;
+      --nav-space: 112px;
     }
   }
 
@@ -639,9 +639,9 @@
  * pairs. The bar over a night banner is always dark, whatever the theme.
  */
 @layer components {
-  /* The site's name on phones. It is part of the page, so it scrolls away. */
+  /* The site's name on phones. It is part of the page, so it scrolls away behind the bar. */
   .brand-row {
-    @apply relative z-20 flex h-(--nav-space) items-center justify-between px-3.5 text-white nav:hidden;
+    @apply relative z-10 flex h-(--nav-space) shrink-0 items-center justify-between px-3.5 pt-[60px] text-white nav:hidden;
     color-scheme: dark;
 
     /* Without a night banner under it, it takes the theme's colors. */
@@ -651,9 +651,9 @@
     }
   }
 
-  /* Takes no room, so the bar floats over the page and stays at the top of the window. */
+  /* Pinned to the window, so the bar stays exactly where it is while the page scrolls behind it. */
   .nav-dock {
-    @apply sticky top-3.5 z-20 h-0 shrink-0 px-5 max-nav:top-2 max-nav:px-2.5;
+    @apply fixed inset-x-0 top-3.5 z-20 h-0 px-5 max-nav:top-2 max-nav:px-2.5;
   }
 
   .nav-bar {
