@@ -1,5 +1,5 @@
 import type { PlayerWeek, PredictionRow } from './api'
-import { FLEX_POSITIONS } from './format'
+import { FLEX_POSITIONS, shortName } from './format'
 
 /** The most players the Start/Sit page compares at once. */
 export const MAX_PICKS = 4
@@ -7,11 +7,6 @@ export const MAX_PICKS = 4
 export interface SampleMatchup {
   label: string
   ids: string[]
-}
-
-function shortName(name: string): string {
-  const parts = name.trim().split(/\s+/)
-  return parts.length >= 2 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : name
 }
 
 function closestPair(list: PredictionRow[]): [PredictionRow, PredictionRow] | null {
