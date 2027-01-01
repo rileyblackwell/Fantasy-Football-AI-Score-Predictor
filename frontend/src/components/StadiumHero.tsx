@@ -34,7 +34,7 @@ function useNarrow(): boolean {
  */
 export default function StadiumHero({ title, players, mode = 'top', children }: Props) {
   const { summary } = useSummary()
-  const limit = useNarrow() ? 3 : 9
+  const limit = useNarrow() ? 3 : 5
   const onField = players.slice(0, mode === 'duel' ? 4 : limit)
 
   const stage = useRef<HTMLDivElement>(null)
