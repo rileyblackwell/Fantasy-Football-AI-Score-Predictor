@@ -132,7 +132,7 @@
   /* The site's layout breakpoint: max-tab: matches phones and narrow windows. */
   --breakpoint-tab: 45rem;
 
-  /* Where the nav fits on one row. max-nav: gives the page links a second row. wide: has room for every label. */
+  /* Where the nav fits on one row. Below it, the site's name moves into the menu. wide: has room for every label. */
   --breakpoint-nav: 56.25rem;
   --breakpoint-wide: 73.75rem;
 
@@ -206,13 +206,11 @@
   html {
     background: var(--bg);
 
-    /* How far down the nav reaches, and how much of that is a row that takes up room in the page. */
+    /* How far down the nav reaches. */
     --header-h: 84px;
-    --nav-space: 0px;
 
     @variant max-nav {
-      --header-h: 112px;
-      --nav-space: 56px;
+      --header-h: 70px;
     }
   }
 
@@ -408,6 +406,15 @@
 
   & canvas {
     @apply absolute inset-0 block;
+  }
+}
+
+/* Darkens the sky and the crowd behind the title so the words stand out. */
+@utility stadium-heading {
+  background: radial-gradient(56% 62% at 50% 58%, rgb(3 14 25 / 76%), rgb(3 14 25 / 52%) 55%, transparent);
+
+  @variant max-tab {
+    background: linear-gradient(rgb(3 14 25 / 72%), rgb(3 14 25 / 62%) 70%, transparent);
   }
 }
 
@@ -638,34 +645,14 @@
  * pairs. The bar over a night banner is always dark, whatever the theme.
  */
 @layer components {
-  /* The site's name on phones. */
-  .brand-row {
-    @apply relative z-20 flex h-(--nav-space) items-center justify-between px-3.5 text-white nav:hidden;
-    color-scheme: dark;
-
-    /* Without a night banner under it, it takes the theme's colors. */
-    #app:not(:has(.full-bleed)) & {
-      color: var(--text);
-      color-scheme: inherit;
-    }
-  }
-
   /* Takes no room, so the bar floats over the banner. It is part of the page and scrolls away with it. */
   .nav-dock {
-    @apply relative top-3.5 z-20 h-0 shrink-0 px-5 max-nav:top-0 max-nav:px-2.5;
+    @apply relative top-3.5 z-20 h-0 shrink-0 px-5 max-nav:top-2.5 max-nav:px-2.5;
   }
 
-  .nav-bar {
-    @apply mx-auto max-w-[1160px] justify-between gap-2 max-nav:max-w-[560px] max-nav:p-1;
-
-    /* With room to spare, the page links keep the exact middle on every page. */
-    @variant wide {
-      @apply grid grid-cols-[1fr_auto_1fr];
-
-      & > :last-child {
-        @apply justify-self-end;
-      }
-    }
+  /* The links keep the middle when there is room, and fill the bar on phones. */
+  .glass-island.nav-bar {
+    @apply mx-auto grid max-w-[1160px] grid-cols-[1fr_auto_1fr] max-nav:max-w-[560px] max-nav:grid-cols-[auto_1fr_auto] max-nav:p-[5px];
   }
 
   .glass-island {
@@ -750,27 +737,50 @@
     stroke-linejoin: round;
   }
 
-  .logo-link {
-    @apply relative flex min-h-11 items-center gap-2.5 text-[16px] leading-[1.12] font-bold whitespace-nowrap no-underline;
+  /* The football and the site's name. Without room for every page, it is the menu button. */
+  .nav-brand {
+    @apply relative flex min-h-11 items-center gap-2.5 justify-self-start rounded-full pr-2 pl-3 text-[16px] font-bold whitespace-nowrap no-underline max-nav:gap-[3px] max-nav:pr-1 max-nav:pl-[7px];
     color: inherit;
-    font-stretch: 88%;
+    font-stretch: 86%;
 
-    .nav-bar & {
-      @apply pr-2 pl-3 text-[15px];
+    &[data-current] {
+      background: light-dark(rgb(12 31 42 / 9%), rgb(255 255 255 / 15%));
     }
 
-    .nav-bar & .logo-name {
-      @apply max-w-[150px] whitespace-normal max-wide:hidden;
+    & .football {
+      @apply size-[27px] shrink-0 transition-[rotate] duration-300;
+      transition-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1);
+    }
+
+    &:hover .football,
+    &[aria-expanded='true'] .football {
+      rotate: 45deg;
+    }
+  }
+
+  .nav-chevron {
+    @apply size-3 shrink-0 opacity-80 max-[22rem]:hidden transition-[rotate] duration-200;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    [aria-expanded='true'] > & {
+      rotate: 180deg;
     }
   }
 
   .glass-links {
-    @apply relative flex gap-0.5 max-nav:w-full max-nav:gap-0;
+    @apply relative flex gap-0.5 max-nav:gap-0;
 
-    & a,
-    & button {
-      @apply relative flex min-h-11 items-center justify-center rounded-full px-[15px] text-[16px] font-semibold whitespace-nowrap no-underline transition-colors duration-200 max-nav:grow max-nav:px-1.5 max-nav:text-[15px];
+    & a {
+      @apply relative flex min-h-11 items-center justify-center rounded-full px-[13px] text-[16px] font-semibold whitespace-nowrap no-underline transition-colors duration-200 max-nav:grow max-nav:px-0.5 max-nav:text-[14.5px];
       color: var(--glass-soft);
+
+      @variant max-nav {
+        font-stretch: 84%;
+      }
     }
 
     & a:hover {
@@ -779,10 +789,6 @@
 
     & a[aria-current='page'] {
       color: var(--glass-ink);
-    }
-
-    & .menu-button {
-      @apply max-w-12 min-w-11;
     }
   }
 
@@ -839,7 +845,7 @@
   }
 
   .nav-menu {
-    @apply absolute top-[62px] right-2.5 grid w-[min(330px,calc(100vw-20px))] gap-1 p-2.5 text-fg;
+    @apply absolute top-16 left-5 grid w-[min(330px,calc(100vw-20px))] max-nav:left-2.5 gap-1 p-2.5 text-fg;
     animation: var(--animate-modal);
   }
 
