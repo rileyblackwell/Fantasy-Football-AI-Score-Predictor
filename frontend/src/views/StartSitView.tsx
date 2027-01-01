@@ -20,6 +20,7 @@ import PageHero from '../components/PageHero'
 import PlayerAvatar from '../components/PlayerAvatar'
 import PlayerPicker from '../components/PlayerPicker'
 import PosChip from '../components/PosChip'
+import ScoringSelect from '../components/ScoringSelect'
 import StadiumHero from '../components/StadiumHero'
 import StateMessage from '../components/StateMessage'
 import TeamLogo from '../components/TeamLogo'
@@ -160,6 +161,7 @@ export default function StartSitView() {
         </PageHero>
       )}
       <div className="mt-4 mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <ScoringSelect id="start-sit-scoring" />
         {weekOptions.length > 1 ? (
           <select
             className="control control-select max-tab:flex-1"

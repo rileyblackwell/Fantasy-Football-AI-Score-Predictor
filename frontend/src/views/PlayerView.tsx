@@ -12,6 +12,7 @@ import { team, useSummary } from '../lib/summary'
 import GradeMark from '../components/GradeMark'
 import PlayerAvatar from '../components/PlayerAvatar'
 import PosChip from '../components/PosChip'
+import ScoringSelect from '../components/ScoringSelect'
 import StateMessage from '../components/StateMessage'
 import StatTile from '../components/StatTile'
 import TeamLogo from '../components/TeamLogo'
@@ -54,12 +55,15 @@ export default function PlayerView() {
 
   return (
     <section>
-      <Link
-        className="mb-3.5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted no-underline transition-[color,gap] duration-150 hover:gap-[9px] hover:text-accent"
-        to="/"
-      >
-        ← All projections
-      </Link>
+      <div className="mb-3.5 flex items-center justify-between gap-3">
+        <Link
+          className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted no-underline transition-[color,gap] duration-150 hover:gap-[9px] hover:text-accent"
+          to="/"
+        >
+          ← All projections
+        </Link>
+        <ScoringSelect id="player-scoring" />
+      </div>
       {error ? (
         <div className="card">
           <StateMessage kind="error" title="Couldn't load this player">

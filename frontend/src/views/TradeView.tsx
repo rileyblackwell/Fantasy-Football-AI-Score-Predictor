@@ -21,6 +21,7 @@ import {
 import PageHero from '../components/PageHero'
 import PlayerAvatar from '../components/PlayerAvatar'
 import PosChip from '../components/PosChip'
+import ScoringSelect from '../components/ScoringSelect'
 import StateMessage from '../components/StateMessage'
 import TradeBalanceChart from '../components/TradeBalanceChart'
 import TradePicker from '../components/TradePicker'
@@ -232,6 +233,7 @@ export default function TradeView() {
             Clear all
           </button>
         ) : null}
+        <ScoringSelect id="trade-scoring" />
       </div>
       {error ? (
         <div className="card">

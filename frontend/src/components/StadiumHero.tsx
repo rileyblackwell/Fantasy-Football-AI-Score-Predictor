@@ -13,8 +13,6 @@ interface Props {
   /** Candidates for the field, best first. As many as fit are shown. */
   players: PredictionRow[]
   mode?: FieldMode
-  /** Season numbers along the bottom edge. */
-  scoreboard?: ReactNode
   children?: ReactNode
 }
 
@@ -34,7 +32,7 @@ function useNarrow(): boolean {
  * A page banner set in a night stadium, with players standing on the yard line of their projection.
  * Without WebGL the players line up over a flat night sky instead.
  */
-export default function StadiumHero({ title, players, mode = 'top', scoreboard, children }: Props) {
+export default function StadiumHero({ title, players, mode = 'top', children }: Props) {
   const { summary } = useSummary()
   const limit = useNarrow() ? 3 : 9
   const onField = players.slice(0, mode === 'duel' ? 4 : limit)
@@ -114,11 +112,6 @@ export default function StadiumHero({ title, players, mode = 'top', scoreboard, 
           </div>
         </div>
       </div>
-      {scoreboard ? (
-        <div className="stadium-scoreboard">
-          <div className="scoreboard-glass">{scoreboard}</div>
-        </div>
-      ) : null}
     </div>
   )
 }

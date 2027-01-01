@@ -3,20 +3,13 @@ import { Link, NavLink } from 'react-router'
 import type { Scoring } from '../lib/api'
 import { SCORING_LABELS } from '../lib/format'
 import { useMarker } from '../lib/marker'
-import { setScoring, setTheme, type Theme, useScoring, useTheme } from '../lib/store'
+import { setScoring, useScoring } from '../lib/store'
 import Football from './Football'
 import GlassIsland from './GlassIsland'
 import Segmented from './Segmented'
 
-const lightSystem = window.matchMedia('(prefers-color-scheme: light)')
-
 const SITE_NAME = 'Fantasy Football Score Predictor'
 const FORMATS = Object.entries(SCORING_LABELS) as [Scoring, string][]
-const THEMES: [Theme, string][] = [
-  ['dark', 'Dark'],
-  ['light', 'Light'],
-  ['system', 'Auto'],
-]
 
 /** The pages people move between. They always show in the bar. */
 const PAGES = [
@@ -59,8 +52,6 @@ interface Props {
  */
 export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
   const scoring = useScoring()
-  const theme = useTheme()
-  const isLight = theme === 'light' || (theme === 'system' && lightSystem.matches)
   const nav = useRef<HTMLElement>(null)
   const marker = useRef<HTMLSpanElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -94,9 +85,6 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
       {label}
     </NavLink>
   )
-  const scoringSwitch = (id: string) => (
-    <Segmented id={id} label="Scoring format" options={FORMATS} value={scoring} onChange={setScoring} />
-  )
 
   return (
     <header className="nav-dock">
@@ -109,7 +97,7 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
           className="nav-brand wide:hidden"
           id="header-menu"
           type="button"
-          aria-label="Menu: more pages, scoring and theme"
+          aria-label="More pages"
           aria-expanded={menuOpen}
           aria-controls="header-menu-panel"
           data-current={inMenu || undefined}
@@ -128,7 +116,17 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
           {MORE_PAGES.map((p) => link(p, 'max-wide:hidden'))}
         </nav>
         <div className="flex items-center justify-self-end">
-          {showScoring ? <div className="mr-1 max-wide:hidden">{scoringSwitch('header-scoring-switch')}</div> : null}
+          {showScoring ? (
+            <div className="mr-1 max-wide:hidden">
+              <Segmented
+                id="header-scoring-switch"
+                label="Scoring format"
+                options={FORMATS}
+                value={scoring}
+                onChange={setScoring}
+              />
+            </div>
+          ) : null}
           <button
             className="glass-btn"
             id="header-quick-jump"
@@ -142,24 +140,6 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
               <path d="m20 20-3.5-3.5" />
             </Icon>
           </button>
-          <button
-            className="glass-btn max-wide:hidden"
-            id="header-theme-toggle"
-            type="button"
-            aria-label={isLight ? 'Switch to the dark theme' : 'Switch to the light theme'}
-            onClick={() => setTheme(isLight ? 'dark' : 'light')}
-          >
-            <Icon>
-              {isLight ? (
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              ) : (
-                <>
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                </>
-              )}
-            </Icon>
-          </button>
         </div>
       </GlassIsland>
       {menuOpen ? (
@@ -170,16 +150,6 @@ export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
               {label}
             </NavLink>
           ))}
-          {showScoring ? (
-            <div className="menu-setting">
-              <span>Scoring</span>
-              {scoringSwitch('menu-scoring-switch')}
-            </div>
-          ) : null}
-          <div className="menu-setting">
-            <span>Theme</span>
-            <Segmented id="menu-theme-switch" label="Theme" options={THEMES} value={theme} onChange={setTheme} />
-          </div>
         </div>
       ) : null}
     </header>
