@@ -211,13 +211,13 @@ function buildField(scene: THREE.Scene) {
     light.target.position.set(x * -0.12, 0, 0)
     scene.add(light, light.target)
   }
-  // The goalposts stand behind zero points.
+  // The goalposts stand behind zero points. They are short enough to stay below the page title.
   const gold = new THREE.MeshLambertMaterial({ color: 0xffd21f, emissive: 0xe0a800 })
   for (const [x, y, length, radius, lying] of [
     [0, 2.6, 5.2, 0.32, 0],
     [0, 5.2, 13, 0.22, 1],
-    [-6.5, 11.6, 12.8, 0.2, 0],
-    [6.5, 11.6, 12.8, 0.2, 0],
+    [-6.5, 7.8, 5.2, 0.2, 0],
+    [6.5, 7.8, 5.2, 0.2, 0],
   ]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 10), gold)
     post.position.set(x, y, zAt(-7))

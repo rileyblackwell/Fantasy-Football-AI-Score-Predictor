@@ -106,7 +106,7 @@ export default function StadiumHero({ title, players, mode = 'top', scoreboard, 
           </Link>
         ))}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-1 px-5 pt-[calc(var(--header-h)+1.25rem)] max-tab:px-3.5">
+      <div className="stadium-heading pointer-events-none absolute inset-x-0 top-0 z-1 px-5 pb-12 pt-[calc(var(--header-h)+1.25rem)] max-tab:px-3.5">
         <div className="mx-auto max-w-[1120px] text-center">
           <h1 className="hero-title">{title}</h1>
           <div className="mx-auto mt-2 max-w-[100ch] text-[17px] leading-[1.45] text-pretty text-white/85 [text-shadow:0_1px_14px_rgb(3_16_28/0.9)] max-tab:text-[15px] [&_strong]:font-bold [&_strong]:text-white">

@@ -93,7 +93,7 @@ export default function App() {
       <SiteHeader pathname={pathname} showScoring={!page?.pprOnly} onSearch={() => setQuickJumpOpen(true)} />
       <main
         className={clsx(
-          'mx-auto w-full max-w-[1160px] flex-1 px-5 -mt-(--nav-space) pt-[calc(var(--header-h)+1.75rem)] pb-14 outline-none max-tab:px-3.5 max-tab:pb-11',
+          'mx-auto w-full max-w-[1160px] flex-1 px-5 pt-[calc(var(--header-h)+1.75rem)] pb-14 outline-none max-tab:px-3.5 max-tab:pb-11',
           compareList.length && pathname !== '/start-sit' ? 'pb-24 max-tab:pb-24' : '',
         )}
         id="main-content"
