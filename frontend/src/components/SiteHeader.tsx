@@ -1,157 +1,107 @@
-import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
-import type { Scoring } from '../lib/api'
-import { SCORING_LABELS } from '../lib/format'
 import { useMarker } from '../lib/marker'
-import { setScoring, useScoring } from '../lib/store'
 import Football from './Football'
-import GlassIsland from './GlassIsland'
-import Segmented from './Segmented'
 
 const SITE_NAME = 'Fantasy Football Score Predictor'
-const FORMATS = Object.entries(SCORING_LABELS) as [Scoring, string][]
 
-/** The pages people move between. They always show in the bar. */
-const PAGES = [
-  { to: '/', label: 'Projections' },
-  { to: '/start-sit', label: 'Start/Sit' },
-  { to: '/trade', label: 'Trade' },
-  { to: '/waivers', label: 'Waivers' },
-]
-/** Background reading. Without room for them in the bar, these move into the football's menu. */
-const MORE_PAGES = [
-  { to: '/accuracy', label: 'Scorecard' },
-  { to: '/about', label: 'How it works' },
+/** The pages that help run a team. They share one dropdown, so every page fits in the bar on a phone. */
+const TOOLS = [
+  { to: '/start-sit', label: 'Start/Sit', about: 'Choose between your players' },
+  { to: '/trade', label: 'Trade', about: 'Weigh both sides of a deal' },
+  { to: '/waivers', label: 'Waivers', about: 'Find players on the rise' },
 ]
 
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg className="glass-icon" viewBox="0 0 24 24" aria-hidden="true">
-      {children}
-    </svg>
-  )
-}
-
-/** Like a phone app's tab bar: tapping the page you are on goes back to its top. */
+/** Tapping the page you are on goes back to its top. */
 function backToTop(e: MouseEvent<HTMLAnchorElement>) {
   if (e.currentTarget.getAttribute('aria-current') !== 'page') return
   e.preventDefault()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-interface Props {
-  pathname: string
-  /** Off on pages that only have PPR numbers. */
-  showScoring: boolean
-  onSearch: () => void
-}
-
 /**
- * One glass bar for everything: the football, the pages and the search. It scrolls away with the page and does
- * not follow the reader down. Without room for every label, the football opens a menu with the rest.
+ * The bar across the top of every page: the football, then the pages, with a gold line under the current one.
+ * It scrolls away with the page and does not follow the reader down.
  */
-export default function SiteHeader({ pathname, showScoring, onSearch }: Props) {
-  const scoring = useScoring()
+export default function SiteHeader({ pathname }: { pathname: string }) {
   const nav = useRef<HTMLElement>(null)
   const marker = useRef<HTMLSpanElement>(null)
-  const menu = useRef<HTMLDivElement>(null)
-  const menuButton = useRef<HTMLButtonElement>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const inMenu = MORE_PAGES.some((p) => p.to === pathname)
+  const tools = useRef<HTMLDivElement>(null)
+  const toolsButton = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
   useMarker(nav, marker, pathname)
 
-  useEffect(() => setMenuOpen(false), [pathname])
+  useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
-    if (!menuOpen) return
+    if (!open) return
     function onPointerDown(e: PointerEvent) {
-      const target = e.target as Node
-      if (!menu.current?.contains(target) && !menuButton.current?.contains(target)) setMenuOpen(false)
+      if (!tools.current?.contains(e.target as Node)) setOpen(false)
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
-      setMenuOpen(false)
-      menuButton.current?.focus()
+      setOpen(false)
+      toolsButton.current?.focus()
+    }
+    function onFocusIn(e: FocusEvent) {
+      if (!tools.current?.contains(e.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('focusin', onFocusIn)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('focusin', onFocusIn)
     }
-  }, [menuOpen])
+  }, [open])
 
-  const link = ({ to, label }: { to: string; label: string }, className?: string) => (
-    <NavLink className={className} key={to} to={to} end={to === '/'} onClick={backToTop}>
+  const link = (to: string, label: string) => (
+    <NavLink className="nav-item" to={to} end={to === '/'} onClick={backToTop}>
       {label}
     </NavLink>
   )
 
   return (
-    <header className="nav-dock">
-      <GlassIsland className="nav-bar">
-        <Link className="nav-brand max-wide:hidden" to="/" aria-label={`${SITE_NAME} home`}>
-          <Football />
-          {SITE_NAME}
-        </Link>
-        <button
-          className="nav-brand wide:hidden"
-          id="header-menu"
-          type="button"
-          aria-label="More pages"
-          aria-expanded={menuOpen}
-          aria-controls="header-menu-panel"
-          data-current={inMenu || undefined}
-          ref={menuButton}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
+    <header className="site-nav">
+      <div className="site-nav-row">
+        <Link className="nav-brand" to="/" aria-label={`${SITE_NAME} home`}>
           <Football />
           <span className="max-nav:hidden">{SITE_NAME}</span>
-          <svg className="nav-chevron" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
-          </svg>
-        </button>
-        <nav className="glass-links" aria-label="Main" ref={nav}>
-          <span className="glass-marker" ref={marker} aria-hidden="true" />
-          {PAGES.map((p) => link(p))}
-          {MORE_PAGES.map((p) => link(p, 'max-wide:hidden'))}
+        </Link>
+        <nav className="nav-links" aria-label="Main" ref={nav}>
+          {link('/', 'Projections')}
+          <div className="flex max-nav:grow" ref={tools}>
+            <button
+              className="nav-item"
+              id="header-tools"
+              type="button"
+              aria-expanded={open}
+              aria-controls="header-tools-menu"
+              data-on={TOOLS.some((t) => t.to === pathname) || undefined}
+              ref={toolsButton}
+              onClick={() => setOpen(!open)}
+            >
+              Tools
+              <svg className="nav-chevron" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+              </svg>
+            </button>
+            {open ? (
+              <div className="nav-menu" id="header-tools-menu">
+                {TOOLS.map(({ to, label, about }) => (
+                  <NavLink key={to} to={to} onClick={() => setOpen(false)}>
+                    <b>{label}</b>
+                    <span>{about}</span>
+                  </NavLink>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          {link('/accuracy', 'Scorecard')}
+          {link('/about', 'How it works')}
+          <span className="nav-marker" ref={marker} aria-hidden="true" />
         </nav>
-        <div className="flex items-center justify-self-end">
-          {showScoring ? (
-            <div className="mr-1 max-wide:hidden">
-              <Segmented
-                id="header-scoring-switch"
-                label="Scoring format"
-                options={FORMATS}
-                value={scoring}
-                onChange={setScoring}
-              />
-            </div>
-          ) : null}
-          <button
-            className="glass-btn"
-            id="header-quick-jump"
-            type="button"
-            aria-label="Search players and pages"
-            title="Quick jump (⌘K or /)"
-            onClick={onSearch}
-          >
-            <Icon>
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </Icon>
-          </button>
-        </div>
-      </GlassIsland>
-      {menuOpen ? (
-        <div className="popover nav-menu wide:hidden" id="header-menu-panel" ref={menu}>
-          <p className="px-3.5 pt-2 text-[15px] font-bold nav:hidden">{SITE_NAME}</p>
-          {MORE_PAGES.map(({ to, label }) => (
-            <NavLink className="menu-link" key={to} to={to} onClick={() => setMenuOpen(false)}>
-              {label}
-            </NavLink>
-          ))}
-        </div>
-      ) : null}
+      </div>
     </header>
   )
 }
