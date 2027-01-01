@@ -844,13 +844,39 @@
     }
   }
 
-  /* The homepage list: one tile per player, two across when there is room. */
+  /*
+   * The homepage list. On phones it is one sheet from edge to edge that carries on from the controls above it, with
+   * every other player on a slightly darker strip, like the mowed stripes of a field. Wider screens have room for
+   * tiles, two across.
+   */
   .player-cards {
-    @apply mt-3 grid gap-2.5 tab:grid-cols-2 tab:gap-3;
+    @apply max-tab:mx-[calc(50%-50vw)] tab:mt-3 tab:grid tab:grid-cols-2 tab:gap-3;
   }
 
   .player-card {
-    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-[20px] py-3 pr-1.5 pl-3;
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center py-3 pr-1.5 pl-3 max-tab:border-b max-tab:border-line max-tab:py-4 tab:card tab:rounded-[20px];
+
+    @variant max-tab {
+      background: light-dark(#ffffff, #081b2a);
+
+      &:nth-child(even) {
+        background: light-dark(#f1f5f7, #0c2233);
+      }
+    }
+  }
+
+  /* What stands in for the list while it loads, or when it has nobody to show. */
+  .player-panel {
+    @apply overflow-hidden max-tab:mx-[calc(50%-50vw)] max-tab:border-b max-tab:border-line tab:card tab:mt-3;
+
+    @variant max-tab {
+      background: light-dark(#ffffff, #081b2a);
+    }
+  }
+
+  /* Closes the list on phones as its last full-width row. */
+  .load-more {
+    @apply flex justify-center max-tab:mx-[calc(50%-50vw)] max-tab:px-3.5 max-tab:pt-5 tab:mt-5;
   }
 
   .player-flag {
@@ -915,22 +941,12 @@
   }
 
   /*
-   * The season's numbers and the list's controls in one band across the page, right under the turf. It has the
-   * nav's colors in both themes, so the two bands frame the stadium.
+   * The season's numbers and the list's controls in one band across the page, right under the turf. It is white
+   * in the light theme and has the nav's color in the dark one.
    */
   .deck {
-    --text: #ffffff;
-    --muted: #b4c6cf;
-    --accent: #ffd21f;
-    --accent-text: #10202a;
-    --surface: #102536;
-    --surface-2: rgb(255 255 255 / 7%);
-    --surface-3: rgb(255 255 255 / 16%);
-    --border: rgb(255 255 255 / 13%);
-    --chip: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 17%));
-    --well: rgb(255 255 255 / 6%);
-    @apply mx-[calc(50%-50vw)] border-b border-line bg-[#051421] text-fg;
-    color-scheme: dark;
+    @apply mx-[calc(50%-50vw)] border-b border-line;
+    background: light-dark(#ffffff, #051421);
 
     & > div {
       @apply mx-auto max-w-[1160px] px-5 max-tab:px-3.5;
