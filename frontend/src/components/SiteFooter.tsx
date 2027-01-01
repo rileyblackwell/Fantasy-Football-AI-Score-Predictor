@@ -10,23 +10,13 @@ const THEMES: [Theme, string][] = [
   ['system', 'System'],
 ]
 
-const LINKS = [
-  {
-    title: 'Projections',
-    pages: [
-      ['/', 'This week'],
-      ['/accuracy', 'Scorecard'],
-      ['/about', 'How it works'],
-    ],
-  },
-  {
-    title: 'Tools',
-    pages: [
-      ['/start-sit', 'Start/Sit'],
-      ['/trade', 'Trade'],
-      ['/waivers', 'Waivers'],
-    ],
-  },
+const PAGES = [
+  ['/', 'This week'],
+  ['/accuracy', 'Scorecard'],
+  ['/about', 'How it works'],
+  ['/start-sit', 'Start/Sit'],
+  ['/trade', 'Trade'],
+  ['/waivers', 'Waivers'],
 ]
 
 /** The end of every page: the site and its pages, then a slim bar with the fine print and the theme. */
@@ -47,16 +37,13 @@ export default function SiteFooter() {
           </Link>
           <p>ML projections trained on NFL data since 2016.</p>
         </div>
-        {LINKS.map(({ title, pages }) => (
-          <nav key={title} aria-label={`${title} pages`}>
-            <h2>{title}</h2>
-            {pages.map(([to, label]) => (
-              <Link key={to} to={to}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-        ))}
+        <nav className="footer-links" aria-label="Footer">
+          {PAGES.map(([to, label]) => (
+            <Link key={to} to={to}>
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
       <div className="footer-bottom">
         <p>

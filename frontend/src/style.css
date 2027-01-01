@@ -898,34 +898,30 @@
     }
   }
 
-  /* The site on the left and its pages in columns on the right. Phones put the pages below, side by side. */
+  /* The site on the left and its pages in two short rows on the right. Phones put the pages below. */
   .footer-top {
-    @apply grid grid-cols-[1fr_auto_auto] gap-x-20 gap-y-6 pt-10 pb-8 max-tab:grid-cols-2 max-tab:gap-x-4 max-tab:pt-8 max-tab:pb-5;
-
-    & h2 {
-      @apply mb-1 text-[14px] font-semibold text-muted;
-    }
-
-    & nav a {
-      @apply flex min-h-10 w-fit items-center text-[15px] font-semibold text-fg no-underline transition-colors hover:text-accent max-tab:min-h-11;
-    }
+    @apply flex items-center justify-between gap-x-10 pt-5 pb-3.5 max-tab:block max-tab:pb-2;
   }
 
-  .footer-about {
-    @apply max-tab:col-span-2;
+  .footer-links {
+    @apply grid grid-cols-[repeat(3,auto)] gap-x-10 max-tab:mt-2 max-tab:justify-between max-tab:gap-x-4;
+
+    & a {
+      @apply flex min-h-10 items-center text-[15px] font-semibold text-fg no-underline transition-colors hover:text-accent;
+    }
   }
 
   .footer-brand {
-    @apply mb-2 flex w-fit items-center gap-2.5 text-[17px] font-bold text-fg no-underline;
+    @apply mb-1 flex w-fit items-center gap-2.5 text-[17px] font-bold text-fg no-underline;
     font-stretch: 86%;
   }
 
   /* The line above it runs the width of the text, not of the page. */
   .footer-bottom {
-    @apply relative flex items-center justify-between gap-4 pt-4 pb-5;
+    @apply relative flex items-center justify-between gap-4 py-3;
 
     & p {
-      @apply text-[13px] leading-[1.5] max-tab:max-w-[130px];
+      @apply text-[13px] leading-[1.4] max-tab:max-w-[130px];
     }
 
     & span {
