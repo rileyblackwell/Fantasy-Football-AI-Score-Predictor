@@ -826,7 +826,7 @@
     color-scheme: dark;
 
     & > div {
-      @apply mx-auto grid min-h-[88px] max-w-[860px] auto-cols-fr grid-flow-col items-center px-5 max-tab:min-h-[74px] max-tab:px-2;
+      @apply mx-auto flex max-w-[1000px] justify-around gap-x-4 px-5 py-4 max-tab:gap-x-1 max-tab:px-2 max-tab:py-3.5;
     }
   }
 
