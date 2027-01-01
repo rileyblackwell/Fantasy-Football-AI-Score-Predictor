@@ -5,9 +5,9 @@ import GradeMark from '../components/GradeMark'
 import PageHero from '../components/PageHero'
 import PosChip from '../components/PosChip'
 import StateMessage from '../components/StateMessage'
-import StatTile from '../components/StatTile'
+import Stat, { StatsLoading } from '../components/Stat'
 
-const section = 'card mt-[18px] px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]'
+const section = 'sheet sheet-pad'
 
 export default function AboutView() {
   const { summary, summaryError: error } = useSummary()
@@ -32,36 +32,50 @@ export default function AboutView() {
           morning.
         </p>
       </PageHero>
+      {error ? null : (
+        <div className="deck">
+          <div className="stats-strip">
+            {model ? (
+              <Fragment>
+                <Stat label="Avg miss" title={`PPR points, tested on the full ${metrics.holdout_season} season`} accent>
+                  {metrics.model_mae?.toFixed(2) ?? '–'}
+                </Stat>
+                <Stat
+                  label="Vs. season avg"
+                  title={`How much closer than a player's season average, which misses by ±${metrics.baseline_mae?.toFixed(2)}`}
+                >
+                  {improvement !== null ? `+${improvement}%` : '–'}
+                </Stat>
+                <Stat label="Training games">{model.training_rows.toLocaleString()}</Stat>
+                <Stat label="Last trained">{relativeTime(model.trained_at)}</Stat>
+              </Fragment>
+            ) : (
+              <StatsLoading labels={['Avg miss', 'Vs. season avg', 'Training games', 'Last trained']} />
+            )}
+          </div>
+        </div>
+      )}
       {error ? (
-        <div className="card mt-[18px]">
+        <div className="sheet">
           <StateMessage kind="error" title="Couldn't load model details">
             <span>{error}</span>
           </StateMessage>
         </div>
       ) : model ? (
         <Fragment>
-          <div className="mt-[18px] stat-grid">
-            <StatTile label="Average miss (PPR points)" value={`±${metrics.model_mae?.toFixed(2) ?? '–'}`}>
-              Tested on the full {metrics.holdout_season} season
-            </StatTile>
-            <StatTile label="Better than season average" value={improvement !== null ? `${improvement}%` : '–'}>
-              Baseline misses by ±{metrics.baseline_mae?.toFixed(2)}
-            </StatTile>
-            <StatTile label="Training games" value={model.training_rows.toLocaleString()}>
-              Trained in {model.training_seconds}
-              s, {relativeTime(model.trained_at)}
-            </StatTile>
-          </div>
-          <div className="card mt-[18px] pt-[22px] pb-1.5 max-tab:pt-[18px] max-tab:pb-1">
-            <h2 className="section-title px-6 max-tab:px-4">Accuracy by position</h2>
+          <div className="sheet pt-[22px] pb-1.5 max-tab:pt-5 max-tab:pb-0">
+            <h2 className="section-title px-6 max-tab:px-3.5">Accuracy by position</h2>
+            <p className="-mt-2.5 mb-3 px-6 text-[14px] text-muted max-tab:px-3.5">
+              Average miss in PPR points, tested on the full {metrics.holdout_season} season.
+            </p>
             <div className="overflow-x-auto">
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Position</th>
-                    <th className="text-right">Games tested</th>
-                    <th className="text-right">Model miss</th>
-                    <th className="text-right">Season-average miss</th>
+                    <th className="text-right">Games</th>
+                    <th className="text-right">Model</th>
+                    <th className="text-right">Season avg</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -149,17 +163,8 @@ export default function AboutView() {
           </div>
         </Fragment>
       ) : (
-        <div className="mt-[18px] space-y-[18px]" aria-busy="true" aria-label="Loading model details">
-          <div className="stat-grid">
-            {Array.from({ length: 3 }, (_, k) => k + 1).map((n) => (
-              <div className="card grid gap-2.5 px-5 py-4" key={n}>
-                <span className="skeleton h-3 w-32" />
-                <span className="skeleton h-9 w-24" />
-                <span className="skeleton h-3 w-36" />
-              </div>
-            ))}
-          </div>
-          <div className="card px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+        <div aria-busy="true" aria-label="Loading model details">
+          <div className="sheet sheet-pad">
             <span className="skeleton mb-5 h-5 w-44" />
             <div className="grid gap-3">
               {Array.from({ length: 6 }, (_, k) => k + 1).map((n) => (

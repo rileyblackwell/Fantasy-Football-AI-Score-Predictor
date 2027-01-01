@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { api, type PlayerDetail, type PredictionRow } from '../lib/api'
 import { consistencyInfo, rangeBar } from '../lib/consistency'
 import { byeFlag, injuryClass, injuryShort, points, SCORING_NAMES } from '../lib/format'
-import { usePredictions, useShareLink, useUrlSync, useWeek } from '../lib/hooks'
+import { usePredictions, useUrlSync, useWeek } from '../lib/hooks'
 import {
   MAX_PICKS,
   parsePicks,
@@ -16,11 +16,14 @@ import {
 } from '../lib/startSit'
 import { useScoring } from '../lib/store'
 import { team, useSummary } from '../lib/summary'
+import { Toggle } from '../components/FilterBar'
 import PageHero from '../components/PageHero'
 import PlayerAvatar from '../components/PlayerAvatar'
+import { Window } from '../components/PlayerCard'
 import PlayerPicker from '../components/PlayerPicker'
 import PosChip from '../components/PosChip'
 import ScoringSelect from '../components/ScoringSelect'
+import ShareButton from '../components/ShareButton'
 import StadiumHero from '../components/StadiumHero'
 import StateMessage from '../components/StateMessage'
 import TeamLogo from '../components/TeamLogo'
@@ -58,7 +61,6 @@ function useDetails(ids: string[], scoring: string) {
 export default function StartSitView() {
   const { summary, summaryError } = useSummary()
   const scoring = useScoring()
-  const { copied, share } = useShareLink()
 
   // Picks and week live in the URL (?p=id1,id2&week=2026-9) so a comparison can be shared.
   const [params] = useSearchParams()
@@ -109,7 +111,6 @@ export default function StartSitView() {
   const notPlaying = cards.filter((c) => !c.row && !loading)
   const verdict = recommend(playing)
   const runnerUp = verdict.sit.find((r) => r.injury_status !== 'Out') ?? null
-  const maxProjection = Math.max(1, ...playing.map((r) => r.projected))
   const topScorer = isPastWeek
     ? (playing.filter((r) => r.actual !== null).sort((a, b) => (b.actual ?? 0) - (a.actual ?? 0))[0] ?? null)
     : null
@@ -160,88 +161,59 @@ export default function StartSitView() {
           </p>
         </PageHero>
       )}
-      <div className="mt-4 mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
-        <ScoringSelect id="start-sit-scoring" />
-        {weekOptions.length > 1 ? (
-          <select
-            className="control control-select max-tab:flex-1"
-            id="start-sit-week"
-            value={selectedWeek}
-            onChange={(e) => setSelectedWeek(e.target.value)}
-            aria-label="Week"
-          >
-            {weekOptions.map((w) => (
-              <option key={w.value} value={w.value}>
-                {w.label}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        {rangeCardIds.length ? (
-          <button
-            className={clsx('pill', { 'pill-on': allRangesOpen })}
-            id="start-sit-ranges-toggle"
-            type="button"
-            onClick={toggleAllRanges}
-          >
-            {allRangesOpen ? 'Hide ranges' : 'Show all ranges'}
-          </button>
-        ) : null}
-        {picks.length ? (
-          <button className="pill inline-flex items-center gap-1.5" id="start-sit-share" type="button" onClick={share}>
-            {copied ? (
-              <svg
-                className="size-3.5 text-good"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 13l4 4L19 7" />
-              </svg>
-            ) : (
-              <svg
-                className="size-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-            )}{' '}
-            {copied ? 'Copied!' : 'Copy link'}
-          </button>
-        ) : null}
-        {picks.length ? (
-          <button className="pill" id="start-sit-clear" type="button" onClick={() => setPicks([])}>
-            Clear all
-          </button>
-        ) : null}
+      <div className="deck deck-controls">
+        <div className="filter-bar">
+          <div className="filter-search">
+            <ScoringSelect id="start-sit-scoring" />
+            <select
+              className="control control-select min-w-0 flex-1"
+              id="start-sit-week"
+              value={selectedWeek}
+              onChange={(e) => setSelectedWeek(e.target.value)}
+              disabled={weekOptions.length < 2}
+              aria-label="Week"
+            >
+              {weekOptions.map((w) => (
+                <option key={w.value} value={w.value}>
+                  {w.label}
+                </option>
+              ))}
+            </select>
+            {picks.length ? <ShareButton id="start-sit-share" /> : null}
+          </div>
+          {picks.length ? (
+            <div className="deck-actions">
+              {rangeCardIds.length ? (
+                <Toggle
+                  id="start-sit-ranges-toggle"
+                  label="Show ranges"
+                  checked={allRangesOpen}
+                  onChange={toggleAllRanges}
+                />
+              ) : null}
+              <button className="text-btn" id="start-sit-clear" type="button" onClick={() => setPicks([])}>
+                Clear all
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
       {error || summaryError ? (
-        <div className="card">
+        <div className="sheet">
           <StateMessage kind="error" title="Couldn't load projections">
             <span>{error || summaryError}</span>
           </StateMessage>
         </div>
       ) : loading ? (
-        <div className="space-y-4" aria-busy="true" aria-label="Loading projections">
-          <div className="card grid gap-2.5 px-6 py-5 max-tab:px-4 max-tab:py-4">
+        <div aria-busy="true" aria-label="Loading projections">
+          <div className="sheet sheet-pad grid gap-2.5">
             <span className="skeleton h-3 w-24" />
             <span className="skeleton h-8 w-56 max-w-full" />
             <span className="skeleton h-3.5 w-72 max-w-full" />
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+          <div className="sheet-row tab:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
             {Array.from({ length: 2 }, (_, k) => k + 1).map((n) => (
-              <div className="card flex flex-col gap-3.5 p-5" key={n}>
+              <div className="sheet flex flex-col gap-3.5 p-5" key={n}>
                 <div className="flex items-center gap-3">
                   <span className="skeleton size-[52px] shrink-0 rounded-full!" />
                   <span className="grid flex-1 gap-2">
@@ -264,10 +236,7 @@ export default function StartSitView() {
         <Fragment>
           {/* The verdict */}
           <div
-            className={clsx(
-              'mb-4 px-6 py-5 max-tab:px-4 max-tab:py-4',
-              picks.length >= 2 && verdict.start ? 'verdict-card' : 'card',
-            )}
+            className={clsx('sheet sheet-pad', picks.length >= 2 && verdict.start && 'verdict-card')}
             aria-live="polite"
           >
             {picks.length >= 2 && verdict.start ? (
@@ -344,23 +313,16 @@ export default function StartSitView() {
               </Fragment>
             )}
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+          <div className="sheet-row tab:grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
             {cards.map((card) => (
               <article
                 className={clsx(
-                  'card team-edge card-interactive flex flex-col overflow-hidden',
-                  status(card.id) === 'start'
-                    ? 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent-soft)_38%,var(--surface)),var(--surface)_45%)]! shadow-card-hover!'
-                    : '',
+                  'sheet flex flex-col',
+                  status(card.id) === 'start' && 'tab:outline-2 tab:-outline-offset-2 tab:outline-accent',
                 )}
                 key={card.id}
-                style={
-                  {
-                    '--team': team(card.row?.team ?? card.detail?.team ?? '')?.color || 'var(--border)',
-                  } as CSSProperties
-                }
               >
-                <div className="flex flex-1 flex-col px-5 pt-4 pb-5 max-tab:px-4">
+                <div className="flex flex-1 flex-col px-5 pt-4 pb-5 max-tab:px-3.5">
                   <div className="flex items-center justify-between">
                     {badgeFor(card.id) ? (
                       <span className={clsx([badge, badgeFor(card.id)?.[1]])}>{badgeFor(card.id)?.[0]}</span>
@@ -380,6 +342,7 @@ export default function StartSitView() {
                       name={card.name}
                       teamAbbr={card.row?.team ?? card.detail?.team ?? ''}
                       size={52}
+                      ring={false}
                     />
                     <span className="min-w-0">
                       <span className="block truncate text-[17px] font-bold hover:text-accent">{card.name}</span>
@@ -417,14 +380,32 @@ export default function StartSitView() {
                           {card.bye.label}
                         </div>
                       ) : null}
-                      <div className={clsx(statLabel, 'mt-3')}>Projected</div>
-                      <div className="font-display text-[44px] leading-none font-extrabold tracking-[-0.02em] tabular-nums">
-                        {points(card.row.projected)}
+                      <div className="scoreboard-windows mt-3.5! mr-0!">
+                        <Window label="Projected">
+                          <span className="score text-accent">{points(card.row.projected)}</span>
+                        </Window>
+                        <Window label="Season avg">
+                          <span className="score text-fg">
+                            {card.detail?.season_avg != null ? points(card.detail.season_avg) : '–'}
+                          </span>
+                        </Window>
+                        {isPastWeek ? (
+                          <Window label="Actual">
+                            <span
+                              className={clsx(
+                                'score',
+                                card.row.actual === null
+                                  ? 'text-muted'
+                                  : card.row.actual >= card.row.projected
+                                    ? 'text-good'
+                                    : 'text-bad',
+                              )}
+                            >
+                              {card.row.actual === null ? 'DNP' : points(card.row.actual)}
+                            </span>
+                          </Window>
+                        ) : null}
                       </div>
-                      <div
-                        className="mt-2 h-1.5 rounded-xs bg-bar"
-                        style={{ width: `${(card.row.projected / maxProjection) * 100}%` } as CSSProperties}
-                      />
                       {card.spread ? (
                         <Fragment>
                           <button
@@ -500,58 +481,33 @@ export default function StartSitView() {
                           ) : null}
                         </Fragment>
                       ) : null}
-                      {isPastWeek ? (
-                        <div className="mt-3 text-[14px]">
-                          <span className={statLabel}>Actual</span>
-                          <span
-                            className={clsx(
-                              'ml-2 font-display text-[22px] font-bold tabular-nums',
-                              card.row.actual === null
-                                ? 'text-muted'
-                                : card.row.actual >= card.row.projected
-                                  ? 'text-good'
-                                  : 'text-bad',
-                            )}
-                          >
-                            {card.row.actual === null ? 'DNP' : points(card.row.actual)}
-                          </span>
-                        </div>
-                      ) : null}
                     </Fragment>
                   ) : (
                     <p className="mt-4 mb-4 text-[14px] text-muted">No game this week, likely a bye or inactive.</p>
                   )}
-                  <div className="mt-auto grid grid-cols-2 gap-3 border-t border-line pt-3.5">
-                    <div>
-                      <div className={statLabel}>Last 3</div>
-                      {card.recent.length ? (
-                        <div className="mt-1 flex flex-wrap gap-1 tabular-nums">
-                          {card.recent.map((g) => (
-                            <span
-                              className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold"
-                              key={g.week}
-                              title={`Week ${g.week}`}
-                            >
-                              {points(g.actual ?? 0)}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="mt-1 text-[14px] text-muted">{card.detail ? 'No games yet' : '…'}</div>
-                      )}
-                    </div>
-                    <div>
-                      <div className={statLabel}>Season avg</div>
-                      <div className="mt-1 text-[15px] font-bold tabular-nums">
-                        {card.detail?.season_avg != null ? points(card.detail.season_avg) : '–'}
-                      </div>
-                    </div>
+                  <div className="mt-auto flex items-center gap-2.5 pt-3.5">
+                    <span className={statLabel}>Last 3</span>
+                    {card.recent.length ? (
+                      <span className="flex flex-wrap gap-1 tabular-nums">
+                        {card.recent.map((g) => (
+                          <span
+                            className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold"
+                            key={g.week}
+                            title={`Week ${g.week}`}
+                          >
+                            {points(g.actual ?? 0)}
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="text-[14px] text-muted">{card.detail ? 'No games yet' : '…'}</span>
+                    )}
                   </div>
                 </div>
               </article>
             ))}
             {picks.length < MAX_PICKS ? (
-              <div className="flex min-h-[200px] flex-col justify-center gap-3 rounded-card border-2 border-dashed border-line px-5 py-6 max-tab:min-h-0">
+              <div className="flex min-h-[200px] flex-col justify-center gap-3 px-5 py-6 max-tab:min-h-0 max-tab:px-3.5 max-tab:py-5 tab:rounded-card tab:border-2 tab:border-dashed tab:border-line">
                 <div className="text-[14px] font-bold">{picks.length ? 'Add a player' : 'Pick a player'}</div>
                 <PlayerPicker rows={rows} exclude={picks} onPick={add} />
               </div>

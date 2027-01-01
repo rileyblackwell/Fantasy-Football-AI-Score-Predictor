@@ -1,20 +1,25 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 interface Props {
-  /** One short line under the title, such as the week and scoring format. */
-  eyebrow: string
   title: ReactNode
+  /** One short line under the title, such as the week and scoring format. */
+  eyebrow?: ReactNode
+  /** Sits above the title, such as a player's photo. */
+  top?: ReactNode
+  /** A team color that washes over the stands. */
+  tint?: string
   children?: ReactNode
 }
 
-/** The banner at the top of most pages: a night sky under floodlights that settles into turf. */
-export default function PageHero({ eyebrow, title, children }: Props) {
+/** The banner at the top of most pages: a still of the homepage's stadium, with the title over the stands. */
+export default function PageHero({ title, eyebrow, top, tint, children }: Props) {
   return (
-    <div className="hero-surface full-bleed px-5 pt-[calc(var(--header-h)+2rem)] pb-28 max-tab:px-4 max-tab:pt-[calc(var(--header-h)+1.25rem)] max-tab:pb-24">
-      <div className="relative z-1 mx-auto max-w-[1120px]">
+    <div className="page-hero full-bleed" style={tint ? ({ '--tint': tint } as CSSProperties) : undefined}>
+      <div className="stadium-heading px-5 pt-[calc(var(--header-h)+1.25rem)] pb-10 text-center max-tab:px-3.5">
+        {top}
         <h1 className="hero-title">{title}</h1>
-        <div className="mt-2 text-[15px] font-medium text-white/70">{eyebrow}</div>
-        <div className="mt-3 max-w-[64ch] text-[17px] leading-[1.5] text-pretty text-hero-muted max-tab:text-[15.5px] [&_strong]:font-semibold [&_strong]:text-white">
+        <div className="mx-auto mt-2 max-w-[64ch] text-[17px] leading-[1.45] text-pretty text-white/85 [text-shadow:0_1px_14px_rgb(3_16_28/0.9)] max-tab:text-[15px] [&_strong]:font-bold [&_strong]:text-white">
+          {eyebrow ? <div className="mb-2 text-[15px] font-medium text-white/75">{eyebrow}</div> : null}
           {children}
         </div>
       </div>

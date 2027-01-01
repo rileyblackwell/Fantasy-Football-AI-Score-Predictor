@@ -8,10 +8,10 @@ import { useSummary } from '../lib/summary'
 import PageHero from '../components/PageHero'
 import PosChip from '../components/PosChip'
 import StateMessage from '../components/StateMessage'
-import StatTile from '../components/StatTile'
+import Stat, { StatsLoading } from '../components/Stat'
 
 // Repeated class lists, kept here so the markup stays readable.
-const section = 'card mt-[18px] px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]'
+const section = 'sheet sheet-pad'
 const meta = 'mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted'
 const pick =
   'group -mx-2.5 flex items-center justify-between gap-3 rounded-lg border-b border-line/70 p-2.5 text-fg no-underline transition-colors duration-[120ms] last:border-b-0 hover:bg-surface-2'
@@ -67,24 +67,38 @@ export default function AccuracyView() {
           close the model has been, week by week.
         </p>
       </PageHero>
+      {!error && (!data || overall) ? (
+        <div className="deck">
+          <div className="stats-strip">
+            {overall ? (
+              <Fragment>
+                <Stat label="Avg miss" title="Fantasy points per player-game" accent>
+                  {overall.mae.toFixed(2)}
+                </Stat>
+                <Stat label="Within 5 pts">{(overall.within_5 * 100).toFixed(1)}%</Stat>
+                <Stat label="Games graded">{overall.games.toLocaleString()}</Stat>
+                <Stat
+                  label="Vs. baseline"
+                  title={`Lower error than each player's last-3-game average (±${overall.baseline_mae?.toFixed(2)})`}
+                >
+                  {edge !== null ? `${edge > 0 ? '+' : ''}${edge.toFixed(1)}%` : '–'}
+                </Stat>
+              </Fragment>
+            ) : (
+              <StatsLoading labels={['Avg miss', 'Within 5 pts', 'Games graded', 'Vs. baseline']} />
+            )}
+          </div>
+        </div>
+      ) : null}
       {error ? (
-        <div className="card mt-[18px]">
+        <div className="sheet">
           <StateMessage kind="error" title="Couldn't load the scorecard">
             <span>{error}</span>
           </StateMessage>
         </div>
       ) : !data ? (
-        <div className="mt-[18px] space-y-[18px]" aria-busy="true" aria-label="Loading the scorecard">
-          <div className="stat-grid">
-            {Array.from({ length: 3 }, (_, k) => k + 1).map((n) => (
-              <div className="card grid gap-2.5 px-5 py-4" key={n}>
-                <span className="skeleton h-3 w-28" />
-                <span className="skeleton h-9 w-24" />
-                <span className="skeleton h-3 w-40" />
-              </div>
-            ))}
-          </div>
-          <div className="card px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+        <div aria-busy="true" aria-label="Loading the scorecard">
+          <div className="sheet sheet-pad">
             <span className="skeleton mb-5 h-5 w-36" />
             <div className="grid gap-3.5">
               {Array.from({ length: 6 }, (_, k) => k + 1).map((n) => (
@@ -96,7 +110,7 @@ export default function AccuracyView() {
               ))}
             </div>
           </div>
-          <div className="card py-2">
+          <div className="sheet py-2">
             {Array.from({ length: 5 }, (_, k) => k + 1).map((n) => (
               <div className="flex items-center gap-4 border-b border-line/70 px-5 py-3 last:border-b-0" key={n}>
                 <span className="skeleton h-5 w-12" />
@@ -108,29 +122,13 @@ export default function AccuracyView() {
           </div>
         </div>
       ) : !overall ? (
-        <div className="card mt-[18px]">
+        <div className="sheet">
           <StateMessage icon="football" title="No graded games yet">
             <span>Check back after the first week of the season is played.</span>
           </StateMessage>
         </div>
       ) : (
         <Fragment>
-          <div className="mt-[18px] stat-grid">
-            <StatTile label="Average miss" value={`±${overall.mae.toFixed(2)}`}>
-              Fantasy points per player-game
-            </StatTile>
-            <StatTile label="Within 5 points" value={`${(overall.within_5 * 100).toFixed(0)}%`}>
-              of {overall.games.toLocaleString()} graded games
-            </StatTile>
-            <StatTile
-              label="Edge vs. recent average"
-              value={edge !== null ? `${edge > 0 ? '+' : ''}${edge.toFixed(1)}%` : '–'}
-              valueClass={edge !== null && edge > 0 ? 'text-good' : 'text-bad'}
-            >
-              Lower error than each player's last-3-game average (±
-              {overall.baseline_mae?.toFixed(2)})
-            </StatTile>
-          </div>
           <div className={section}>
             <h2 className="section-title">Week by week</h2>
             <div className="grid gap-2.5">
@@ -183,8 +181,8 @@ export default function AccuracyView() {
               <span>Shorter is better.</span>
             </div>
           </div>
-          <div className="card mt-[18px] pt-[22px] pb-1.5 max-tab:pt-[18px] max-tab:pb-1">
-            <h2 className="section-title px-6 max-tab:px-4">By position</h2>
+          <div className="sheet pt-[22px] pb-1.5 max-tab:pt-5 max-tab:pb-0">
+            <h2 className="section-title px-6 max-tab:px-3.5">By position</h2>
             <div className="overflow-x-auto">
               <table className="data-table">
                 <thead>
@@ -246,7 +244,7 @@ export default function AccuracyView() {
               </table>
             </div>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[18px]">
+          <div className="sheet-row tab:grid-cols-2">
             <div className={section}>
               <h2 className="section-title">
                 <span>Best calls</span>

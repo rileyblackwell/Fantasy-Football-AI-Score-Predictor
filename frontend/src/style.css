@@ -21,10 +21,7 @@
   --accent: #0f5c7d;
   --accent-soft: #d9ecf3;
   --accent-text: #ffffff;
-  --hero-from: #06182a;
-  --hero-to: #15465f;
   --hero-text: #f4f7ee;
-  --hero-muted: #c4d8dd;
   --bar: linear-gradient(90deg, #1c7039, #2f9e55);
   --turf-a: #cfe3d3;
   --turf-b: #bfd8c5;
@@ -179,10 +176,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--accent-text);
-  --color-hero-from: var(--hero-from);
-  --color-hero-to: var(--hero-to);
   --color-hero-fg: var(--hero-text);
-  --color-hero-muted: var(--hero-muted);
   --color-highlight: #ffd21f;
   --color-good: var(--good);
   --color-bad: var(--bad);
@@ -300,38 +294,6 @@
     0 24px 60px rgb(0 8 15 / 38%);
 }
 
-/* A glow in the team's color from the left side of a panel. */
-@utility team-edge {
-  background:
-    radial-gradient(60% 130% at 0% 50%, color-mix(in srgb, var(--team) 42%, transparent), transparent),
-    var(--glass-face);
-
-  /* In a table the glow is on the first cell of a row. */
-  &:is(td) {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--team) 44%, transparent), transparent) no-repeat 0 0 /
-      min(56px, 100%) 100%;
-  }
-}
-
-/* Number tiles: as many as fit in a row, and two on phones. */
-@utility stat-grid {
-  @apply grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5 max-tab:grid-cols-2 max-tab:gap-2.5;
-
-  @variant max-tab {
-    & > :last-child:nth-child(odd) {
-      @apply col-span-2;
-    }
-  }
-}
-
-@utility card-interactive {
-  @apply transition-[transform,box-shadow] duration-200 ease-snap hover:-translate-y-0.5;
-
-  &:hover {
-    box-shadow: var(--glass-edge), var(--shadow-hover);
-  }
-}
-
 /* Lets a banner run the full width of the window, and up under the nav, from inside the page column. */
 @utility full-bleed {
   margin-top: calc(-1 * (var(--header-h) + 1.75rem));
@@ -344,45 +306,31 @@
   text-shadow: 0 2px 24px rgb(3 16 28 / 70%);
 }
 
-/*
- * The night-game banner at the top of each page: a dark sky, the glow of two floodlights, and a
- * strip of turf with yard lines along the bottom. It stays dark in both themes.
- */
-@utility hero-surface {
-  @apply relative overflow-hidden text-hero-fg;
-  background:
-    radial-gradient(560px 300px at 12% -70px, rgb(214 240 248 / 34%), transparent 70%),
-    radial-gradient(560px 300px at 88% -70px, rgb(214 240 248 / 34%), transparent 70%),
-    linear-gradient(var(--hero-from), var(--hero-to));
+/* A still of the homepage's 3D stadium. It stays a night game in both themes. */
+@utility page-hero {
+  @apply relative overflow-hidden bg-[#06182a] text-hero-fg;
+  background: url('./assets/stadium-wide.webp') 50% 100% / cover;
 
-  &.full-bleed {
-    mask: linear-gradient(#000 calc(100% - 72px), transparent);
+  @variant max-tab {
+    background-image: url('./assets/stadium-narrow.webp');
   }
 
-  &.full-bleed::before {
-    @apply pointer-events-none absolute inset-x-[-20%] bottom-0 h-24;
+  /* The team's color over the stands on a player's page. */
+  &::before {
+    @apply pointer-events-none absolute inset-0;
     content: '';
-    background:
-      repeating-linear-gradient(
-        90deg,
-        transparent 0 117px,
-        rgb(244 247 238 / 42%) 117px 119px,
-        transparent 119px 120px
-      ),
-      repeating-linear-gradient(90deg, #23663d 0 120px, #1c5733 120px 240px);
-    mask: linear-gradient(transparent, #000 70%);
-    transform: perspective(160px) rotateX(38deg);
-    transform-origin: bottom;
+    background: linear-gradient(color-mix(in srgb, var(--tint, transparent) 55%, transparent), transparent 75%);
   }
-}
 
-/* The banner of one player, in the colors of the team. */
-@utility player-hero {
-  @apply flex flex-wrap items-center gap-x-6 gap-y-5 rounded-hero p-7 max-tab:gap-x-4 max-tab:p-5;
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 12%),
-    inset 0 1px 0 rgb(255 255 255 / 34%),
-    var(--shadow);
+  & > * {
+    @apply relative;
+  }
+
+  /* Leaves a strip of turf showing under the words. */
+  &::after {
+    @apply block h-[84px] max-tab:h-[64px];
+    content: '';
+  }
 }
 
 @utility hero-btn {
@@ -421,6 +369,7 @@
   transform-origin: 50% 100%;
 
   & .field-face {
+    --muted: #b4c6cf; /* initials, when there is no photo */
     @apply grid rounded-full text-[52px] transition-[translate] duration-200 ease-snap;
     box-shadow:
       0 0 0 3px var(--team),
@@ -467,11 +416,16 @@
 }
 
 @utility verdict-card {
-  @apply rounded-card;
   --tone: var(--accent);
   background:
-    radial-gradient(70% 160% at 0% 0%, color-mix(in srgb, var(--tone) 20%, transparent), transparent), var(--glass-face);
-  box-shadow: var(--glass-edge), var(--shadow);
+    radial-gradient(70% 160% at 0% 0%, color-mix(in srgb, var(--tone) 20%, transparent), transparent),
+    light-dark(#ffffff, #081b2a);
+
+  @variant tab {
+    background:
+      radial-gradient(70% 160% at 0% 0%, color-mix(in srgb, var(--tone) 20%, transparent), transparent),
+      var(--glass-face);
+  }
 }
 
 @utility verdict-good {
@@ -619,6 +573,16 @@
       background-position: right 6px center;
     }
   }
+}
+
+/* A button inside filter-search, after the menus. */
+@utility control-action {
+  @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 font-semibold;
+}
+
+/* A quiet button beside the switches. */
+@utility text-btn {
+  @apply min-h-11 px-1 text-[14px] font-semibold whitespace-nowrap text-muted transition-colors duration-150 hover:text-fg max-tab:text-[15px];
 }
 
 @utility pill {
@@ -874,6 +838,28 @@
     }
   }
 
+  /* A section of a page. Like the list, phones run it edge to edge with a thin line under it, and wider screens show a card. */
+  .sheet {
+    @apply max-tab:mx-[calc(50%-50vw)] max-tab:border-b max-tab:border-line tab:card tab:mt-[18px];
+
+    @variant max-tab {
+      background: light-dark(#ffffff, #081b2a);
+    }
+  }
+
+  .sheet-pad {
+    @apply px-6 py-[22px] max-tab:px-3.5 max-tab:py-5;
+  }
+
+  /* Sections side by side. Phones stack them without gaps. */
+  .sheet-row {
+    @apply grid max-tab:mx-[calc(50%-50vw)] tab:mt-[18px] tab:gap-[18px];
+
+    & > .sheet {
+      @apply mx-0 tab:mt-0;
+    }
+  }
+
   /* Closes the list on phones as its last full-width row. */
   .load-more {
     @apply flex justify-center max-tab:mx-[calc(50%-50vw)] max-tab:px-3.5 max-tab:pt-5 tab:mt-5;
@@ -954,6 +940,20 @@
 
     & .filter-bar {
       @apply mt-0 pb-5 max-tab:pb-3.5;
+    }
+  }
+
+  /* On pages with no numbers above the controls. */
+  .deck-controls {
+    @apply pt-5 max-tab:pt-3.5;
+  }
+
+  /* One line of switches and quiet buttons. */
+  .deck-actions {
+    @apply flex items-center gap-x-5 max-tab:w-full max-tab:justify-between max-tab:gap-x-3;
+
+    & .toggle {
+      @apply max-tab:flex-row max-tab:text-[15px];
     }
   }
 
