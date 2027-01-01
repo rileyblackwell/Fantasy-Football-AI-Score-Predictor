@@ -61,7 +61,11 @@ export default function WaiverCard({ row, week }: { row: WaiverRow; week: number
       <Actions row={row} />
       <div className="scoreboard-windows">
         <Window label="Trend">
-          <span className="flex h-10 items-end gap-[3px]" role="img" aria-label={`Weekly usage for ${row.name}`}>
+          <span
+            className="flex h-10 items-end gap-[3px] max-tab:gap-[2px]"
+            role="img"
+            aria-label={`Weekly usage for ${row.name}`}
+          >
             {row.history.map((h, i) => (
               <span
                 className={clsx(

@@ -13,7 +13,9 @@ interface Props {
 export default function Stat({ label, title, accent = false, children }: Props) {
   return (
     <div className="min-w-0" title={title}>
-      <div className="text-[13px] font-medium whitespace-nowrap text-muted max-tab:text-[12.5px] max-[22rem]:text-[11px]">{label}</div>
+      <div className="text-[13px] font-medium whitespace-nowrap text-muted max-tab:text-[12.5px] max-[22rem]:text-[11px]">
+        {label}
+      </div>
       <div
         className={clsx(
           'font-display text-[32px] leading-[1.1] font-bold max-tab:text-[25px] max-[22rem]:text-[21px]',
