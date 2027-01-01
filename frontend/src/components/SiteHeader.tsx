@@ -4,6 +4,7 @@ import type { Scoring } from '../lib/api'
 import { SCORING_LABELS } from '../lib/format'
 import { useMarker } from '../lib/marker'
 import { setScoring, setTheme, type Theme, useScoring, useTheme } from '../lib/store'
+import Football from './Football'
 import GlassIsland from './GlassIsland'
 import Segmented from './Segmented'
 
@@ -34,21 +35,6 @@ function Icon({ children }: { children: ReactNode }) {
   return (
     <svg className="glass-icon" viewBox="0 0 24 24" aria-hidden="true">
       {children}
-    </svg>
-  )
-}
-
-function Football() {
-  return (
-    <svg className="football" viewBox="0 0 40 40" aria-hidden="true">
-      <path fill="#ffd21f" d="M5 35C2 18 18 2 35 5C38 22 22 38 5 35Z" />
-      <path
-        fill="none"
-        stroke="#06131f"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        d="M13 27 27 13M15 20l5 5M20 15l5 5"
-      />
     </svg>
   )
 }

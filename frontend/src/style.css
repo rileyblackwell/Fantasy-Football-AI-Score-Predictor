@@ -866,6 +866,63 @@
     }
   }
 
+  /* The homepage list: one tile per player, two across when there is room. */
+  .player-cards {
+    @apply mt-3 grid gap-2.5 tab:grid-cols-2 tab:gap-3;
+  }
+
+  .player-card {
+    @apply grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-[20px] py-3 pr-1.5 pl-3;
+  }
+
+  .player-flag {
+    @apply shrink-0 rounded-sm px-[5px] py-px text-[11px] font-extrabold;
+  }
+
+  /* Dark windows side by side, like the numbers on a stadium scoreboard. */
+  .scoreboard-windows {
+    @apply col-span-2 mt-3 mr-2 grid auto-cols-fr grid-flow-col overflow-hidden rounded-[13px] tabular-nums;
+    background: light-dark(rgb(12 42 58 / 7%), rgb(0 6 12 / 46%));
+    box-shadow: inset 0 1px 4px rgb(0 8 15 / 25%);
+
+    & > div {
+      @apply grid justify-items-center gap-1 px-1 pt-2 pb-2.5;
+    }
+
+    & > div + div {
+      @apply border-l border-line;
+    }
+
+    & .score {
+      @apply font-display text-[27px] leading-none font-extrabold;
+    }
+  }
+
+  .site-footer {
+    @apply grid justify-items-center gap-1 px-5 pb-8 text-center text-muted;
+  }
+
+  /* A yard line across the page, with hash marks above it and the ball in the middle. */
+  .footer-line {
+    @apply relative -mx-5 mb-4 grid h-[26px] place-items-center justify-self-stretch;
+
+    &::before {
+      @apply absolute inset-x-0 top-1 h-2.5 opacity-60;
+      content: '';
+      background:
+        linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat,
+        repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px 14px);
+    }
+  }
+
+  .footer-links {
+    @apply flex flex-wrap justify-center gap-x-6;
+
+    & a {
+      @apply inline-flex min-h-11 items-center text-[15px] font-semibold text-fg no-underline transition-colors hover:text-accent;
+    }
+  }
+
   .filter-bar {
     @apply mt-4 flex flex-wrap items-center gap-2.5 p-3 max-tab:p-2.5;
   }
