@@ -1,8 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import clsx from 'clsx'
-import type { Scoring } from '../lib/api'
-import { SCORING_NAMES } from '../lib/format'
-import { setScoring, useScoring } from '../lib/store'
+import ScoringSelect from './ScoringSelect'
 import Segmented from './Segmented'
 
 interface Props {
@@ -29,7 +27,6 @@ const NAMES: Record<string, string> = { ALL: 'All', FLEX: 'Flex', DST: 'D/ST' }
 export default function FilterBar(props: Props) {
   const { name, positions, position, onPosition, search, onSearch, changed, selects, toggles, count } = props
   const [open, setOpen] = useState(false)
-  const scoring = useScoring()
 
   return (
     <div className="card filter-bar">
@@ -50,20 +47,7 @@ export default function FilterBar(props: Props) {
           placeholder="Search players or teams"
           aria-label="Search players or teams"
         />
-        {/* Wide windows have the scoring switch in the nav bar instead. */}
-        <select
-          className="control control-select shrink-0 wide:hidden"
-          id={`${name}-scoring`}
-          value={scoring}
-          aria-label="Scoring format"
-          onChange={(e) => setScoring(e.target.value as Scoring)}
-        >
-          {Object.entries(SCORING_NAMES).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <ScoringSelect id={`${name}-scoring`} />
         <button
           className={clsx('control filter-toggle tab:hidden', open && 'text-fg')}
           id={`${name}-filters-toggle`}

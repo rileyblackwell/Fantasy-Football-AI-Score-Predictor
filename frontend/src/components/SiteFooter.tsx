@@ -1,12 +1,20 @@
 import clsx from 'clsx'
 import { Link, useLocation } from 'react-router'
-import { useCompareList } from '../lib/store'
+import { setTheme, type Theme, useCompareList, useTheme } from '../lib/store'
 import Football from './Football'
+import Segmented from './Segmented'
 
-/** The end of every page: a yard line with the ball on it, then the site's name and background reading. */
+const THEMES: [Theme, string][] = [
+  ['dark', 'Dark'],
+  ['light', 'Light'],
+  ['system', 'Auto'],
+]
+
+/** The end of every page: a yard line with the ball on it, then the site's name, background reading and the theme. */
 export default function SiteFooter() {
   const comparing = useCompareList().length > 0
   const { pathname } = useLocation()
+  const theme = useTheme()
   // The compare tray floats at the bottom of the screen, so leave room for it.
   const trayOpen = comparing && pathname !== '/start-sit'
 
@@ -23,6 +31,14 @@ export default function SiteFooter() {
           Data by nflverse
         </a>
       </nav>
+      <Segmented
+        className="my-2 w-[264px]"
+        id="footer-theme-switch"
+        label="Theme"
+        options={THEMES}
+        value={theme}
+        onChange={setTheme}
+      />
       <p className="text-[13.5px] text-balance">
         ML projections trained on NFL data since 2016. For entertainment, not betting advice.
       </p>
