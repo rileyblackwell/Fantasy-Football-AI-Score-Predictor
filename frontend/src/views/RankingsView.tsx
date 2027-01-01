@@ -189,54 +189,56 @@ export default function RankingsView() {
         )}
       </StadiumHero>
       {/* How many players are projected and how close the projections have been. */}
-      <div className="card stats-strip">
-        <div className={tile}>
-          <div className={statLabel}>Players</div>
-          <div className={statValue}>
-            {!loading ? <span>{rows.length || '–'}</span> : <span className="skeleton inline-block h-[30px] w-14" />}
+      <div className="stats-strip">
+        <div>
+          <div className={tile}>
+            <div className={statLabel}>Players</div>
+            <div className={statValue}>
+              {!loading ? <span>{rows.length || '–'}</span> : <span className="skeleton inline-block h-[30px] w-14" />}
+            </div>
           </div>
-        </div>
-        {isPastWeek && weekHits ? (
-          <Fragment>
-            <div className={tile}>
-              <div className={statLabel}>Within 5 pts</div>
-              <div className={clsx(statValue, 'text-accent!')}>{Math.round(weekHits.share * 100)}%</div>
-            </div>
-            <div className={tile}>
-              <div className={statLabel}>Accurate this week</div>
-              <div className={statValue}>
-                {weekHits.hits}
-                <span className="text-muted">/{weekHits.graded}</span>
+          {isPastWeek && weekHits ? (
+            <Fragment>
+              <div className={tile}>
+                <div className={statLabel}>Within 5 pts</div>
+                <div className={clsx(statValue, 'text-accent!')}>{Math.round(weekHits.share * 100)}%</div>
               </div>
-            </div>
-          </Fragment>
-        ) : accuracy?.overall ? (
-          <Fragment>
-            <div className={tile}>
-              <div className={statLabel}>Avg miss</div>
-              <div className={clsx(statValue, 'text-accent!')}>{accuracy.overall.mae.toFixed(2)}</div>
-            </div>
-            <div className={tile}>
-              <div className={statLabel}>Within 5 pts</div>
-              <div className={statValue}>{(accuracy.overall.within_5 * 100).toFixed(1)}%</div>
-            </div>
-            {beatBaseline ? (
-              <div className={tile} title="Weeks where our average miss beat each player's last-3-game average">
-                <div className={statLabel}>Beat baseline</div>
+              <div className={tile}>
+                <div className={statLabel}>Accurate this week</div>
                 <div className={statValue}>
-                  {beatBaseline.won}
-                  <span className="text-muted">/{beatBaseline.total}</span>
-                  <span className="ml-1.5 text-[13px] font-semibold text-muted">wks</span>
+                  {weekHits.hits}
+                  <span className="text-muted">/{weekHits.graded}</span>
                 </div>
               </div>
-            ) : null}
-          </Fragment>
-        ) : summary?.model?.metrics?.model_mae ? (
-          <div className={tile}>
-            <div className={statLabel}>Avg miss, {summary.model.metrics.holdout_season} test</div>
-            <div className={clsx(statValue, 'text-accent!')}>±{summary.model.metrics.model_mae.toFixed(1)}</div>
-          </div>
-        ) : null}
+            </Fragment>
+          ) : accuracy?.overall ? (
+            <Fragment>
+              <div className={tile}>
+                <div className={statLabel}>Avg miss</div>
+                <div className={clsx(statValue, 'text-accent!')}>{accuracy.overall.mae.toFixed(2)}</div>
+              </div>
+              <div className={tile}>
+                <div className={statLabel}>Within 5 pts</div>
+                <div className={statValue}>{(accuracy.overall.within_5 * 100).toFixed(1)}%</div>
+              </div>
+              {beatBaseline ? (
+                <div className={tile} title="Weeks where our average miss beat each player's last-3-game average">
+                  <div className={statLabel}>Beat baseline</div>
+                  <div className={statValue}>
+                    {beatBaseline.won}
+                    <span className="text-muted">/{beatBaseline.total}</span>
+                    <span className="ml-1.5 text-[13px] font-semibold text-muted">wks</span>
+                  </div>
+                </div>
+              ) : null}
+            </Fragment>
+          ) : summary?.model?.metrics?.model_mae ? (
+            <div className={tile}>
+              <div className={statLabel}>Avg miss, {summary.model.metrics.holdout_season} test</div>
+              <div className={clsx(statValue, 'text-accent!')}>±{summary.model.metrics.model_mae.toFixed(1)}</div>
+            </div>
+          ) : null}
+        </div>
       </div>
       {!isPastWeek && !loading && leaders.length === 3 ? (
         <div className="mt-4 grid grid-cols-3 gap-3 max-tab:hidden" aria-label="Top projections">

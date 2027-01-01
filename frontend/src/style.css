@@ -401,7 +401,6 @@
 @utility stadium-stage {
   @apply absolute inset-0;
   background: linear-gradient(#06182a, #0e334b 45%, #1c5733 60%, #23663d);
-  mask: linear-gradient(#000 calc(100% - 72px), transparent);
 
   & canvas {
     @apply absolute inset-0 block;
@@ -815,9 +814,20 @@
     }
   }
 
-  /* The season's numbers in one row, between the stadium and the list. */
+  /*
+   * The season's numbers in a band across the page, right under the turf. It has the nav's colors in both
+   * themes, so the two bands frame the stadium.
+   */
   .stats-strip {
-    @apply mt-3 flex justify-around gap-x-4 px-6 py-4 text-center max-tab:gap-x-1 max-tab:px-2 max-tab:py-3.5;
+    --text: #ffffff;
+    --muted: #b4c6cf;
+    --accent: #ffd21f;
+    @apply mx-[calc(50%-50vw)] border-y border-white/12 bg-[#051421] text-center;
+    color-scheme: dark;
+
+    & > div {
+      @apply mx-auto flex max-w-[1000px] justify-around gap-x-4 px-5 py-4 max-tab:gap-x-1 max-tab:px-2 max-tab:py-3.5;
+    }
   }
 
   .filter-bar {
