@@ -94,7 +94,7 @@ export default function PlayerCard({ row, place, rank, bye, isPastWeek, showRang
   )
 }
 
-function Window({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
+export function Window({ label, title, children }: { label: string; title?: string; children: ReactNode }) {
   return (
     <div title={title}>
       <span className="text-[12px] font-medium text-muted">{label}</span>
@@ -103,8 +103,10 @@ function Window({ label, title, children }: { label: string; title?: string; chi
   )
 }
 
+type ActionPlayer = Pick<PredictionRow, 'player_id' | 'name' | 'team' | 'position' | 'headshot_url'>
+
 /** The star and plus buttons: my team, and the Start/Sit compare tray. */
-function Actions({ row }: { row: PredictionRow }) {
+export function Actions({ row }: { row: ActionPlayer }) {
   useRoster()
   const compareFull = useCompareList().length >= MAX_PICKS
   const onRoster = isOnRoster(row.player_id)

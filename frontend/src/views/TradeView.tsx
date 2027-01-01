@@ -2,7 +2,7 @@ import { type ChangeEvent, Fragment, useState } from 'react'
 import clsx from 'clsx'
 import { Link, useSearchParams } from 'react-router'
 import { injuryClass, injuryShort, points, SCORING_NAMES, signedPoints } from '../lib/format'
-import { useLoad, useShareLink, useUrlSync } from '../lib/hooks'
+import { useLoad, useUrlSync } from '../lib/hooks'
 import { useScoring } from '../lib/store'
 import {
   basisNote,
@@ -18,10 +18,12 @@ import {
   sampleTrades,
   weekByWeek,
 } from '../lib/trade'
+import { Toggle } from '../components/FilterBar'
 import PageHero from '../components/PageHero'
 import PlayerAvatar from '../components/PlayerAvatar'
 import PosChip from '../components/PosChip'
 import ScoringSelect from '../components/ScoringSelect'
+import ShareButton from '../components/ShareButton'
 import StateMessage from '../components/StateMessage'
 import TradeBalanceChart from '../components/TradeBalanceChart'
 import TradePicker from '../components/TradePicker'
@@ -32,7 +34,6 @@ const statLabel = 'text-[13px] font-medium text-muted'
 
 export default function TradeView() {
   const scoring = useScoring()
-  const { copied, share } = useShareLink()
 
   // Both sides, through-week, and playoffs preset live in the URL so a trade can be shared.
   const [params] = useSearchParams()
@@ -151,106 +152,76 @@ export default function TradeView() {
           </span>
         </p>
       </PageHero>
-      <div className="mt-4 mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-2">
-        {throughOptions.length > 1 ? (
-          <label className="flex items-center gap-2 text-[14px] font-semibold text-muted" htmlFor="trade-through">
-            Through{' '}
+      <div className="deck deck-controls">
+        <div className="filter-bar">
+          <div className="filter-search">
+            <ScoringSelect id="trade-scoring" />
             <select
-              className="control control-select"
+              className="control control-select min-w-0 flex-1"
               id="trade-through"
               value={meta?.through_week ?? undefined}
               aria-label="Count games through week"
+              disabled={throughOptions.length < 2}
               onChange={onThroughChange}
             >
               {throughOptions.map((w) => (
                 <option key={w} value={w}>
-                  Week {w}
+                  Through week {w}
                   {w === meta?.last_week ? ' (season end)' : ''}
                 </option>
               ))}
             </select>
-          </label>
-        ) : null}
-        {canShowPlayoffs ? (
-          <button
-            className={clsx('pill', { 'pill-on': activePlayoffs })}
-            id="trade-playoffs-toggle"
-            type="button"
-            aria-pressed={activePlayoffs}
-            onClick={togglePlayoffsOnly}
-          >
-            Playoffs only (Wks {PLAYOFF_START}–{PLAYOFF_END})
-          </button>
-        ) : null}
-        {picked.length ? (
-          <button className="pill" id="trade-swap" type="button" onClick={swap}>
-            Swap sides
-          </button>
-        ) : null}
-        {picked.length ? (
-          <button className="pill inline-flex items-center gap-1.5" id="trade-share" type="button" onClick={share}>
-            {copied ? (
-              <svg
-                className="size-3.5 text-good"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 13l4 4L19 7" />
-              </svg>
-            ) : (
-              <svg
-                className="size-3.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-            )}{' '}
-            {copied ? 'Copied!' : 'Copy link'}
-          </button>
-        ) : null}
-        {picked.length ? (
-          <button
-            className="pill"
-            id="trade-clear"
-            type="button"
-            onClick={() => {
-              setGive([])
-              setGet([])
-            }}
-          >
-            Clear all
-          </button>
-        ) : null}
-        <ScoringSelect id="trade-scoring" />
+            {picked.length ? <ShareButton id="trade-share" /> : null}
+          </div>
+          {canShowPlayoffs || picked.length ? (
+            <div className="deck-actions">
+              {canShowPlayoffs ? (
+                <Toggle
+                  id="trade-playoffs-toggle"
+                  label="Playoffs only"
+                  title={`Weeks ${PLAYOFF_START}–${PLAYOFF_END}`}
+                  checked={activePlayoffs}
+                  onChange={togglePlayoffsOnly}
+                />
+              ) : null}
+              {picked.length ? (
+                <Fragment>
+                  <button className="text-btn" id="trade-swap" type="button" onClick={swap}>
+                    Swap sides
+                  </button>
+                  <button
+                    className="text-btn"
+                    id="trade-clear"
+                    type="button"
+                    onClick={() => {
+                      setGive([])
+                      setGet([])
+                    }}
+                  >
+                    Clear all
+                  </button>
+                </Fragment>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
       {error ? (
-        <div className="card">
+        <div className="sheet">
           <StateMessage kind="error" title="Couldn't load projections">
             <span>{error}</span>
           </StateMessage>
         </div>
       ) : loading && !pool.length ? (
-        <div className="space-y-4" aria-busy="true" aria-label="Loading rest-of-season projections">
-          <div className="card grid gap-2.5 px-6 py-5 max-tab:px-4 max-tab:py-4">
+        <div aria-busy="true" aria-label="Loading rest-of-season projections">
+          <div className="sheet sheet-pad grid gap-2.5">
             <span className="skeleton h-3 w-28" />
             <span className="skeleton h-9 w-48" />
             <span className="skeleton h-3.5 w-72 max-w-full" />
           </div>
-          <div className="grid grid-cols-2 gap-4 max-tab:grid-cols-1">
+          <div className="sheet-row tab:grid-cols-2">
             {Array.from({ length: 2 }, (_, k) => k + 1).map((n) => (
-              <div className="card" key={n}>
+              <div className="sheet" key={n}>
                 <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
                   <span className="skeleton h-5 w-24" />
                   <span className="skeleton h-5 w-16" />
@@ -263,7 +234,7 @@ export default function TradeView() {
           </div>
         </div>
       ) : !meta?.from_week ? (
-        <div className="card">
+        <div className="sheet">
           <StateMessage kind="empty" icon="calendar" title="No games left">
             <span>The season is over, so there is nothing left to project.</span>
           </StateMessage>
@@ -273,13 +244,13 @@ export default function TradeView() {
           {/* The verdict */}
           <div
             className={clsx(
-              'mb-4 px-6 py-5 max-tab:px-4 max-tab:py-4',
+              'sheet sheet-pad',
               ready
                 ? [
                     'verdict-card',
                     verdict.outcome === 'gain' ? 'verdict-good' : verdict.outcome === 'lose' ? 'verdict-bad' : '',
                   ]
-                : 'card',
+                : '',
             )}
             aria-live="polite"
           >
@@ -346,10 +317,10 @@ export default function TradeView() {
             )}
           </div>
           {/* The two sides */}
-          <div className="grid grid-cols-2 gap-4 max-tab:grid-cols-1">
+          <div className="sheet-row tab:grid-cols-2">
             {sides.map((side) => (
-              <div className="card flex flex-col" key={side.key}>
-                <div className="flex items-baseline justify-between border-b border-line px-5 py-3.5 max-tab:px-4">
+              <div className="sheet flex flex-col" key={side.key}>
+                <div className="flex items-baseline justify-between border-b border-line px-5 py-3.5 max-tab:px-3.5">
                   <h2 className="m-0 font-display text-[20px] font-bold">{side.title}</h2>
                   {side.rows.length ? (
                     <div className="font-display text-[22px] font-bold tabular-nums">
@@ -360,18 +331,18 @@ export default function TradeView() {
                 <ul className="m-0 list-none p-0">
                   {side.rows.map((p) => (
                     <li
-                      className="flex items-start gap-3 border-b border-line/70 px-5 py-3 max-tab:px-4"
+                      className="flex items-start gap-3 border-b border-line/70 px-5 py-3 max-tab:px-3.5"
                       key={p.player_id}
                     >
-                      <PlayerAvatar src={p.headshot_url} name={p.name} teamAbbr={p.team} size={40} />
+                      <PlayerAvatar src={p.headshot_url} name={p.name} teamAbbr={p.team} size={48} ring={false} />
                       <div className="min-w-0 flex-1">
                         <Link
-                          className="block truncate text-[15px] font-bold text-fg no-underline hover:text-accent"
+                          className="block truncate text-[17px] leading-tight font-bold text-fg no-underline hover:text-accent"
                           to={`/players/${p.player_id}`}
                         >
                           {p.name}
                         </Link>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[13.5px] text-muted">
                           <PosChip pos={p.position} /> {p.team || 'FA'}{' '}
                           {p.injury_status ? (
                             <span
@@ -413,7 +384,7 @@ export default function TradeView() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-auto px-5 py-4 max-tab:px-4">
+                <div className="mt-auto px-5 py-4 max-tab:px-3.5">
                   {side.rows.length < MAX_PER_SIDE ? (
                     <TradePicker
                       pool={pool}
@@ -430,14 +401,14 @@ export default function TradeView() {
           </div>
           {/* Week-by-week balance chart */}
           {weeks.length ? (
-            <div className="card mt-4 px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+            <div className="sheet sheet-pad">
               <h2 className="section-title">Weekly trade balance</h2>
               <TradeBalanceChart weeks={weeks} />
             </div>
           ) : null}
           {/* Week by week */}
           {weeks.length ? (
-            <div className="card mt-4 overflow-x-auto">
+            <div className="sheet overflow-x-auto">
               <table className="data-table">
                 <thead>
                   <tr>

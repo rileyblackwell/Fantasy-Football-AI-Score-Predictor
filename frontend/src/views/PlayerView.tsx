@@ -3,18 +3,20 @@ import clsx from 'clsx'
 import { Link, useParams } from 'react-router'
 import { api, type PlayerWeek } from '../lib/api'
 import { consistencyInfo } from '../lib/consistency'
-import { formatStatLine, injuryClass, matchup, points, SCORING_NAMES } from '../lib/format'
+import { formatStatLine, injuryClass, matchup, points } from '../lib/format'
 import { hitRate } from '../lib/grade'
 import { useLoad } from '../lib/hooks'
 import { setPageMeta } from '../lib/meta'
 import { isOnRoster, toggleRoster, useRoster, useScoring } from '../lib/store'
+import { brightTeamColor } from '../lib/color'
 import { team, useSummary } from '../lib/summary'
 import GradeMark from '../components/GradeMark'
+import PageHero from '../components/PageHero'
 import PlayerAvatar from '../components/PlayerAvatar'
 import PosChip from '../components/PosChip'
 import ScoringSelect from '../components/ScoringSelect'
 import StateMessage from '../components/StateMessage'
-import StatTile from '../components/StatTile'
+import Stat, { StatsLoading } from '../components/Stat'
 import TeamLogo from '../components/TeamLogo'
 import WeekChart from './WeekChart'
 
@@ -55,42 +57,27 @@ export default function PlayerView() {
 
   return (
     <section>
-      <div className="mb-3.5 flex items-center justify-between gap-3">
-        <Link
-          className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted no-underline transition-[color,gap] duration-150 hover:gap-[9px] hover:text-accent"
-          to="/"
-        >
-          ← All projections
-        </Link>
-        <ScoringSelect id="player-scoring" />
-      </div>
       {error ? (
         <div className="card">
           <StateMessage kind="error" title="Couldn't load this player">
             <span>{error}</span>
+            <Link to="/">See all projections</Link>
           </StateMessage>
         </div>
       ) : !player ? (
-        <div className="space-y-[18px]" aria-busy="true" aria-label="Loading player">
-          <div className="card flex items-center gap-[22px] rounded-hero! px-8 py-7 max-tab:gap-3.5 max-tab:px-[18px] max-tab:py-5">
-            <span className="skeleton size-[92px] shrink-0 rounded-full! max-tab:size-16" />
-            <div className="grid flex-1 gap-2.5">
-              <span className="skeleton h-3 w-36" />
-              <span className="skeleton h-10 w-64 max-w-full" />
-              <span className="skeleton h-3.5 w-44" />
+        <div aria-busy="true" aria-label="Loading player">
+          <PageHero
+            top={<span className="skeleton mx-auto mb-3 size-[104px] rounded-full!" />}
+            title={<span className="skeleton mx-auto h-[0.9em] w-64 max-w-full" />}
+          >
+            <span className="skeleton mx-auto h-4 w-44" />
+          </PageHero>
+          <div className="deck">
+            <div className="stats-strip">
+              <StatsLoading labels={['Projected', 'Season avg', 'Best game', 'Our avg miss']} />
             </div>
-            <span className="skeleton size-[76px] shrink-0 rounded-xl! max-tab:hidden" />
           </div>
-          <div className="stat-grid">
-            {Array.from({ length: 4 }, (_, k) => k + 1).map((n) => (
-              <div className="card grid gap-2.5 px-5 py-4" key={n}>
-                <span className="skeleton h-3 w-24" />
-                <span className="skeleton h-8 w-20" />
-                <span className="skeleton h-3 w-32" />
-              </div>
-            ))}
-          </div>
-          <div className="card px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+          <div className="sheet sheet-pad">
             <span className="skeleton mb-5 h-5 w-44" />
             <div className="flex h-[200px] items-end gap-3 pt-4">
               {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
@@ -102,7 +89,7 @@ export default function PlayerView() {
               ))}
             </div>
           </div>
-          <div className="card py-2">
+          <div className="sheet py-2">
             {Array.from({ length: 6 }, (_, k) => k + 1).map((n) => (
               <div className="flex items-center gap-4 border-b border-line/70 px-5 py-3 last:border-b-0" key={n}>
                 <span className="skeleton h-4 w-7" />
@@ -116,29 +103,33 @@ export default function PlayerView() {
         </div>
       ) : (
         <Fragment>
-          <div
-            className="hero-surface player-hero"
-            style={
-              {
-                '--hero-from': `color-mix(in srgb, ${teamInfo?.color || '#15465f'} 26%, #06131f)`,
-                '--hero-to': `color-mix(in srgb, ${teamInfo?.color || '#15465f'} 62%, #06131f)`,
-              } as CSSProperties
+          <PageHero
+            tint={teamInfo?.color}
+            top={
+              <span
+                className="mx-auto mb-3 block w-fit rounded-full bg-[#1b4a5d]"
+                style={
+                  {
+                    '--muted': '#b4c6cf',
+                    boxShadow: `0 0 0 3px ${brightTeamColor(teamInfo?.color, teamInfo?.color2)}, 0 0 0 4px rgb(255 255 255 / 50%), 0 12px 32px rgb(3 16 28 / 50%)`,
+                  } as CSSProperties
+                }
+              >
+                <PlayerAvatar
+                  src={player.headshot_url}
+                  name={player.name}
+                  teamAbbr={player.team}
+                  size={104}
+                  ring={false}
+                />
+              </span>
             }
+            title={player.name}
           >
-            <PlayerAvatar src={player.headshot_url} name={player.name} teamAbbr={player.team} size={92} />
-            <div className="min-w-0 flex-1">
-              <h1 className="hero-title text-[clamp(34px,6vw,58px)]!">{player.name}</h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-white/80">
-                <PosChip pos={player.position} onDark /> {teamInfo?.name ?? player.team}
-              </div>
-              <div className="mt-1 text-[14px] text-white/65">
-                {player.season} season, {SCORING_NAMES[scoring]} scoring
-              </div>
+            <div className="flex items-center justify-center gap-2">
+              <PosChip pos={player.position} onDark /> {teamInfo?.name ?? player.team}
             </div>
-            <span className="max-tab:hidden">
-              <TeamLogo abbr={player.team} size={84} />
-            </span>
-            <div className="flex basis-full flex-wrap gap-2">
+            <div className="mx-auto mt-4 flex max-w-[400px] justify-center gap-2">
               <button
                 className={clsx('hero-btn', isOnRoster(player.player_id) && 'text-highlight!')}
                 id="player-roster-toggle"
@@ -169,84 +160,55 @@ export default function PlayerView() {
                 Trade
               </Link>
             </div>
-          </div>
-          <div className="mt-[18px] stat-grid">
-            <StatTile
-              accent
-              label={`Week ${upcoming?.week ?? '–'} projection`}
-              value={upcoming?.projected != null ? points(upcoming.projected) : '–'}
-            >
-              {upcoming ? (
-                <Fragment>
-                  <div>
-                    {matchup(upcoming.opponent, upcoming.is_home)}{' '}
+          </PageHero>
+          {/* The numbers, then this week's game and the scoring they are in. */}
+          <div className="deck">
+            <div className="stats-strip">
+              <Stat label={upcoming ? `Week ${upcoming.week}` : 'Projected'} accent>
+                {upcoming?.projected != null ? points(upcoming.projected) : '–'}
+              </Stat>
+              <Stat label="Season avg" title={`${player.games_played} games played`}>
+                {player.season_avg != null ? points(player.season_avg) : '–'}
+              </Stat>
+              <Stat label="Best game">{Number.isFinite(best) ? points(best) : '–'}</Stat>
+              <Stat label="Our avg miss" title="Projection vs actual this season">
+                {avgMiss !== null ? `±${avgMiss.toFixed(1)}` : '–'}
+              </Stat>
+            </div>
+            <div className="flex items-center justify-between gap-3 pb-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
+                {upcoming ? (
+                  <Fragment>
+                    <span className="font-semibold text-fg">{matchup(upcoming.opponent, upcoming.is_home)}</span>
                     {upcoming.injury_status ? (
-                      <span
-                        className={clsx(
-                          'ml-1.5 inline-block rounded-sm px-[5px] py-px align-[1px] text-[10.5px] font-extrabold tracking-[0.03em]',
-                          injuryClass(upcoming.injury_status),
-                        )}
-                      >
+                      <span className={clsx('player-flag', injuryClass(upcoming.injury_status))}>
                         {upcoming.injury_status}
                       </span>
                     ) : null}
-                  </div>
-                  {upcoming.floor != null && upcoming.ceiling != null ? (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="font-semibold text-fg tabular-nums">
+                    {upcoming.floor != null && upcoming.ceiling != null ? (
+                      <span className="tabular-nums" title={upcomingSpread?.blurb}>
                         Range {points(upcoming.floor)}–{points(upcoming.ceiling)}
+                        {upcomingSpread ? `, ${upcomingSpread.label.toLowerCase()}` : ''}
                       </span>
-                      {upcomingSpread ? (
-                        <span
-                          className={clsx(
-                            upcomingSpread.tone,
-                            'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold',
-                          )}
-                          title={upcomingSpread.blurb}
-                        >
-                          <svg
-                            className="size-3"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d={upcomingSpread.icon} />
-                          </svg>{' '}
-                          {upcomingSpread.label}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </Fragment>
-              ) : (
-                <Fragment>No game projected this week</Fragment>
-              )}
-            </StatTile>
-            <StatTile label="Season average" value={player.season_avg != null ? points(player.season_avg) : '–'}>
-              {player.games_played} games played
-            </StatTile>
-            <StatTile label="Best game" value={Number.isFinite(best) ? points(best) : '–'}>
-              Fantasy points this season
-            </StatTile>
-            <StatTile label="Our avg miss" value={avgMiss !== null ? `±${avgMiss.toFixed(1)}` : '–'}>
-              Projection vs actual this season{' '}
-              {hits ? (
-                <Fragment>
-                  · {hits.hits} of {hits.graded} within 5
-                </Fragment>
-              ) : null}
-            </StatTile>
+                    ) : null}
+                  </Fragment>
+                ) : (
+                  'No game projected this week'
+                )}
+              </div>
+              <ScoringSelect id="player-scoring" />
+            </div>
           </div>
-          <div className="card mt-[18px] px-6 py-[22px] max-tab:px-4 max-tab:py-[18px]">
+          <div className="sheet sheet-pad">
             <h2 className="section-title">Projected vs actual</h2>
+            <p className="-mt-2.5 mb-3 text-[14px] text-muted">
+              {player.season} season, {player.games_played} games played
+              {hits ? `, ${hits.hits} of ${hits.graded} projections within 5 points` : ''}.
+            </p>
             <WeekChart weeks={player.weeks} position={player.position} />
           </div>
-          <div className="card mt-[18px] pt-[22px] pb-1.5 max-tab:pt-[18px] max-tab:pb-1">
-            <h2 className="section-title px-6 max-tab:px-4">Game log</h2>
+          <div className="sheet pt-[22px] pb-1.5 max-tab:pt-5 max-tab:pb-0">
+            <h2 className="section-title px-6 max-tab:px-3.5">Game log</h2>
             <div className="overflow-x-auto">
               <table className="data-table">
                 <thead>
