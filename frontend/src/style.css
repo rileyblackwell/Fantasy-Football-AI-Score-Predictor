@@ -534,21 +534,20 @@
   background-position: 14px center;
 }
 
-/* Position tabs: plain words on a line, like the nav bar. Phones run them edge to edge. */
+/* The positions, with a bubble that slides to the chosen one. Phones run the row edge to edge. */
 @utility filter-positions {
-  @apply w-full rounded-none border-b border-line max-tab:-mx-3.5 max-tab:w-[calc(100%+1.75rem)] max-tab:px-1.5;
-  background: none;
-  box-shadow: none;
+  @apply max-tab:-mx-3.5 max-tab:w-[calc(100%+1.75rem)] max-tab:rounded-none max-tab:border-b max-tab:border-line max-tab:px-2 max-tab:py-1.5;
 
   & button {
-    @apply h-[52px] rounded-md px-4 text-[17px] tab:grow-0 max-tab:px-1;
+    @apply text-[16px] max-tab:px-1;
   }
 
   & .glass-marker {
-    @apply top-auto bottom-[-1px] h-[3px] rounded-t-sm rounded-b-none;
-    background: var(--tab);
+    @apply max-tab:inset-y-1.5;
+  }
+
+  @variant max-tab {
     box-shadow: none;
-    transition: background-color 250ms;
   }
 }
 
@@ -900,7 +899,7 @@
     }
   }
 
-  /* No panel around it: the tabs and the search sit straight on the page, and the lists below keep the cards. */
+  /* No panel around it: the positions and the search sit straight on the page, and the lists below keep the cards. */
   .filter-bar {
     @apply mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 max-tab:mt-0;
   }

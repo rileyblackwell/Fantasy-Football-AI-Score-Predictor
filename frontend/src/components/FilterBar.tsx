@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import clsx from 'clsx'
 import ScoringSelect from './ScoringSelect'
 import Segmented from './Segmented'
@@ -23,17 +23,8 @@ interface Props {
 
 const NAMES: Record<string, string> = { ALL: 'All', FLEX: 'Flex', DST: 'D/ST' }
 
-/** The line under a position's tab has the same color as its badge in the list. */
-const TAB_COLORS: Record<string, string> = {
-  QB: 'var(--pos-qb)',
-  RB: 'var(--pos-rb)',
-  WR: 'var(--pos-wr)',
-  TE: 'var(--pos-te)',
-  DST: 'var(--pos-dst)',
-}
-
 /**
- * The controls above a player list: a row of position tabs, then one field that holds the search, the scoring and,
+ * The controls above a player list: a row of positions, then one field that holds the search, the scoring and,
  * on phones, the button for the rest of the filters.
  */
 export default function FilterBar(props: Props) {
@@ -41,7 +32,7 @@ export default function FilterBar(props: Props) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="filter-bar" style={{ '--tab': TAB_COLORS[position] ?? 'var(--accent)' } as CSSProperties}>
+    <div className="filter-bar">
       <Segmented
         className="filter-positions"
         label="Position"
