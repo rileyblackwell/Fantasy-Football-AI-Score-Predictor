@@ -534,6 +534,15 @@
   background-position: 14px center;
 }
 
+/* Smaller than the other switches, since few people change it twice. */
+@utility footer-theme {
+  @apply self-end justify-self-end max-tab:col-span-2;
+
+  & button {
+    @apply h-10 px-3 text-[13.5px];
+  }
+}
+
 /* The positions, with a bubble that slides to the chosen one. Phones run the row edge to edge. */
 @utility filter-positions {
   @apply max-tab:-mx-3.5 max-tab:w-[calc(100%+1.75rem)] max-tab:rounded-none max-tab:border-b max-tab:border-line max-tab:px-2 max-tab:py-1.5;
@@ -868,12 +877,12 @@
   }
 
   .site-footer {
-    @apply grid justify-items-center gap-1 px-5 pb-8 text-center text-muted;
+    @apply px-5 pb-8 text-muted max-tab:px-3.5 max-tab:pb-5;
   }
 
   /* A yard line across the page, with hash marks above it and the ball in the middle. */
   .footer-line {
-    @apply relative -mx-5 mb-4 grid h-[26px] place-items-center justify-self-stretch;
+    @apply relative -mx-5 mb-6 grid h-[26px] place-items-center max-tab:-mx-3.5 max-tab:mb-4;
 
     &::before {
       @apply absolute inset-x-0 top-1 h-2.5 opacity-60;
@@ -884,12 +893,25 @@
     }
   }
 
-  .footer-links {
-    @apply flex flex-wrap justify-center gap-x-6;
+  /* Three columns. Phones fit two, and the theme goes below them in the bottom right corner. */
+  .footer-columns {
+    @apply mx-auto grid max-w-[1120px] grid-cols-[1fr_auto_1fr] gap-x-10 gap-y-4 max-tab:grid-cols-[1fr_auto] max-tab:gap-x-8;
 
     & a {
-      @apply inline-flex min-h-11 items-center text-[15px] font-semibold text-fg no-underline transition-colors hover:text-accent;
+      @apply flex min-h-11 w-fit items-center text-[15px] font-semibold text-fg no-underline transition-colors hover:text-accent;
     }
+  }
+
+  .footer-about {
+    @apply max-w-[330px] text-[14px] leading-[1.5];
+
+    & p + p {
+      @apply mt-1.5;
+    }
+  }
+
+  .footer-links {
+    @apply -mt-2.5 whitespace-nowrap;
   }
 
   /*
