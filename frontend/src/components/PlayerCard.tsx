@@ -61,7 +61,7 @@ export default function PlayerCard({ row, place, rank, bye, isPastWeek, showRang
             <PosChip pos={row.position} rank={rank} />
             {row.team} {row.is_home ? 'vs' : '@'} {row.opponent}
             {row.recent_avg_ppr !== null ? (
-              <span className="ml-1 max-tab:hidden">Last 3 avg {points(row.recent_avg_ppr)}</span>
+              <span className="ml-1 max-nav:hidden">Last 3 avg {points(row.recent_avg_ppr)}</span>
             ) : null}
           </span>
         </span>

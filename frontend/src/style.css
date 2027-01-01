@@ -401,7 +401,6 @@
 @utility stadium-stage {
   @apply absolute inset-0;
   background: linear-gradient(#06182a, #0e334b 45%, #1c5733 60%, #23663d);
-  mask: linear-gradient(#000 calc(100% - 72px), transparent);
 
   & canvas {
     @apply absolute inset-0 block;
@@ -533,6 +532,84 @@
   @apply bg-no-repeat pl-[38px];
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239bb8c0' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
   background-position: 14px center;
+}
+
+/* The positions, with a bubble that slides to the chosen one. Phones run the row edge to edge. */
+@utility filter-positions {
+  @apply max-tab:-mx-3.5 max-tab:w-[calc(100%+1.75rem)] max-tab:rounded-none max-tab:border-b max-tab:border-line max-tab:px-2 max-tab:py-1.5;
+
+  & button {
+    @apply text-[16px] max-tab:px-1;
+  }
+
+  & .glass-marker {
+    @apply max-tab:inset-y-1.5;
+  }
+
+  @variant max-tab {
+    box-shadow: none;
+
+    /* The band around it already runs edge to edge, so the row lines up with the numbers and the search. */
+    .deck & {
+      @apply mx-0 w-full border-0 bg-transparent p-0;
+    }
+
+    .deck & .glass-marker {
+      @apply inset-y-0;
+    }
+  }
+}
+
+/* One field with thin lines between its parts, instead of a row of separate boxes. */
+@utility filter-search {
+  @apply flex h-[50px] min-w-[300px] flex-1 items-stretch rounded-control border border-line bg-surface-2 transition-[border-color,box-shadow] duration-150 max-tab:min-w-full;
+
+  &:has(input:focus) {
+    @apply border-accent;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  & .control {
+    @apply h-auto rounded-none border-0 bg-transparent;
+  }
+
+  & input::placeholder {
+    text-overflow: ellipsis;
+  }
+
+  & .control:focus {
+    box-shadow: none;
+  }
+
+  & .control:focus-visible:not(input) {
+    @apply rounded-control outline-2 outline-offset-[-3px] outline-accent outline-solid;
+  }
+
+  & .control + .control {
+    box-shadow: inset 1px 0 0 var(--border);
+  }
+
+  /* As wide as the choice it shows, which leaves the room to the search. */
+  & select {
+    @apply font-semibold;
+    field-sizing: content;
+  }
+
+  & .filter-toggle {
+    @apply relative grid w-[52px] shrink-0 cursor-pointer place-items-center px-0 tab:hidden;
+  }
+}
+
+/* The sort and the week: two small menus, and on phones one full line each, like the switches below them. */
+@utility filter-selects {
+  @apply flex gap-2 max-tab:w-full max-tab:flex-col max-tab:gap-0;
+
+  @variant max-tab {
+    & .control {
+      @apply h-[50px] w-full flex-none rounded-none border-0 border-b border-line bg-transparent px-1;
+      background-position: right 6px center;
+    }
+  }
 }
 
 @utility pill {
@@ -815,29 +892,48 @@
     }
   }
 
-  /* The season's numbers in one row, between the stadium and the list. */
+  /*
+   * The season's numbers and the list's controls in one band across the page, right under the turf. It has the
+   * nav's colors in both themes, so the two bands frame the stadium.
+   */
+  .deck {
+    --text: #ffffff;
+    --muted: #b4c6cf;
+    --accent: #ffd21f;
+    --accent-text: #10202a;
+    --surface: #102536;
+    --surface-2: rgb(255 255 255 / 7%);
+    --surface-3: rgb(255 255 255 / 16%);
+    --border: rgb(255 255 255 / 13%);
+    --chip: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 17%));
+    --well: rgb(255 255 255 / 6%);
+    @apply mx-[calc(50%-50vw)] border-b border-line bg-[#051421] text-fg;
+    color-scheme: dark;
+
+    & > div {
+      @apply mx-auto max-w-[1160px] px-5 max-tab:px-3.5;
+    }
+
+    & .filter-bar {
+      @apply mt-0 pb-5 max-tab:pb-3.5;
+    }
+  }
+
   .stats-strip {
-    @apply mt-3 flex justify-around gap-x-4 px-6 py-4 text-center max-tab:gap-x-1 max-tab:px-2 max-tab:py-3.5;
+    @apply grid auto-cols-fr grid-flow-col py-5 text-center max-tab:flex max-tab:justify-between max-tab:pt-4 max-tab:pb-4;
   }
 
+  /* No panel around it: the positions and the search sit straight on the page, and the lists below keep the cards. */
   .filter-bar {
-    @apply mt-4 flex flex-wrap items-center gap-2.5 p-3 max-tab:p-2.5;
-  }
-
-  .filter-positions {
-    @apply max-tab:w-full;
-  }
-
-  .filter-toggle {
-    @apply relative grid w-11 shrink-0 place-items-center px-0;
+    @apply mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 max-tab:mt-0;
   }
 
   .filter-count {
-    @apply absolute -top-1 -right-1 grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent;
+    @apply absolute top-1 right-1 grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent;
   }
 
   .filter-more {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2.5 max-tab:w-full;
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2.5 max-tab:w-full max-tab:gap-0;
   }
 
   .filter-toggles {
@@ -845,7 +941,7 @@
   }
 
   .filter-players {
-    @apply ml-auto px-1.5 text-[13px] text-muted max-tab:hidden;
+    @apply ml-auto text-[13px] text-muted max-tab:hidden;
   }
 
   .toggle {
