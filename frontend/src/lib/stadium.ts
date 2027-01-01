@@ -386,7 +386,8 @@ export function createStadium(el: HTMLElement, cardOf: (id: string) => HTMLEleme
   function setPlayers(players: FieldPlayer[], nextMode: FieldMode) {
     mode = nextMode
     const narrow = el.clientWidth < 760
-    const gap = mode === 'duel' ? (narrow ? 7.4 : 12) : narrow ? 7.3 : 7.6
+    const roomy = el.clientWidth >= 1100
+    const gap = mode === 'duel' ? (narrow ? 7.4 : 12) : narrow ? 7.3 : roomy ? 9.4 : 7.6
     const ids = new Set(players.map((p) => p.id))
     for (const [id, lane] of lanes) if (!ids.has(id)) removeLane(id, lane)
     players.forEach((player, i) => {
