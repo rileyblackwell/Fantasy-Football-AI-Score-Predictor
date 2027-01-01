@@ -132,9 +132,8 @@
   /* The site's layout breakpoint: max-tab: matches phones and narrow windows. */
   --breakpoint-tab: 45rem;
 
-  /* Where the nav fits on one row. Below it, the site's name moves into the menu. wide: has room for every label. */
+  /* Where the nav has room for the site's name beside the football. */
   --breakpoint-nav: 56.25rem;
-  --breakpoint-wide: 73.75rem;
 
   --radius-control: 14px;
   --radius-card: 22px;
@@ -207,10 +206,10 @@
     background: var(--bg);
 
     /* How far down the nav reaches. */
-    --header-h: 84px;
+    --header-h: 64px;
 
     @variant max-nav {
-      --header-h: 70px;
+      --header-h: 54px;
     }
   }
 
@@ -626,126 +625,71 @@
   @apply bg-q-soft text-q;
 }
 
-/*
- * The glass nav (components/SiteHeader.tsx) and the controls that match it. Colors are light-dark()
- * pairs. The bar over a night banner is always dark, whatever the theme.
- */
+/* The nav bar (components/SiteHeader.tsx) and the switches. Colors are light-dark() pairs. */
 @layer components {
-  /* Takes no room, so the bar floats over the banner. It is part of the page and scrolls away with it. */
-  .nav-dock {
-    @apply relative top-3.5 z-20 h-0 shrink-0 px-5 max-nav:top-2.5 max-nav:px-2.5;
-  }
-
-  /* The links keep the middle when there is room, and fill the bar on phones. */
-  .glass-island.nav-bar {
-    @apply mx-auto grid max-w-[1160px] grid-cols-[1fr_auto_1fr] max-nav:max-w-[560px] max-nav:grid-cols-[auto_1fr_auto] max-nav:p-[5px];
-  }
-
-  .glass-island {
-    --glass-ink: light-dark(#0c1f2a, #ffffff);
-    --glass-soft: light-dark(#25404c, #f1f7f8);
-    --glass-tint: light-dark(rgb(255 255 255 / 72%), rgb(13 40 57 / 66%));
-    --glass-hover: light-dark(rgb(12 31 42 / 8%), rgb(255 255 255 / 11%));
-    --glass-rim: light-dark(#ffffff, rgb(255 255 255 / 72%));
-    --glass-rim-dim: light-dark(rgb(255 255 255 / 50%), rgb(255 255 255 / 15%));
-    --glass-gloss: rgb(255 255 255 / 17%);
-    --glass-cast: light-dark(rgb(12 42 58 / 19%), rgb(0 8 15 / 40%));
-    @apply pointer-events-auto relative flex items-center p-1.5;
-    color: var(--glass-ink);
-
-    /* The turf and the players pass behind it, so it needs enough tint to keep its labels readable. */
-    &.over-night {
-      --glass-tint: rgb(8 34 50 / 56%);
-      color-scheme: dark;
-    }
+  /*
+   * One band across the page, always in night colors, so it reads as the top of the stadium in both themes.
+   * It is part of the page and scrolls away with it.
+   */
+  .site-nav {
+    @apply absolute inset-x-0 top-0 z-20 text-white;
+    color-scheme: dark;
+    background: rgb(5 20 33 / 90%);
+    border-bottom: 1px solid rgb(255 255 255 / 12%);
 
     & :focus-visible {
-      @apply rounded-full;
-      outline-color: light-dark(#0b5f7a, #ffd21f);
-      outline-offset: -3px;
+      @apply rounded-md;
+      outline-color: #ffd21f;
+      outline-offset: -4px;
     }
   }
 
-  .glass-pane {
-    @apply absolute inset-0 overflow-hidden rounded-full;
-    background: linear-gradient(var(--glass-gloss), transparent 46% 70%, rgb(255 255 255 / 9%)) var(--glass-tint);
-    backdrop-filter: blur(12px) saturate(1.6);
-    box-shadow:
-      inset 0 0 14px rgb(255 255 255 / 10%),
-      0 10px 34px var(--glass-cast),
-      0 1px 3px var(--glass-cast);
-    transition: background-color 350ms;
-
-    /* The lit rim: a gradient border, brightest where light would enter and leave. */
-    &::before {
-      @apply absolute inset-0 p-[1.25px];
-      content: '';
-      border-radius: inherit;
-      background: linear-gradient(
-        165deg,
-        var(--glass-rim),
-        var(--glass-rim-dim) 32%,
-        rgb(255 255 255 / 6%) 55%,
-        var(--glass-rim-dim) 74%,
-        var(--glass-rim)
-      );
-      mask:
-        linear-gradient(#000 0 0) content-box exclude,
-        linear-gradient(#000 0 0);
-    }
-
-    &::after {
-      @apply absolute inset-0 opacity-0 transition-opacity duration-300;
-      content: '';
-      background: radial-gradient(
-        150px 90px at var(--shine-x, 50%) var(--shine-y, 0),
-        rgb(255 255 255 / 18%),
-        transparent
-      );
-    }
-
-    .glass-island:hover > &::after {
-      @apply opacity-100;
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
-      background: light-dark(#ffffff, #0a2230);
-      backdrop-filter: none !important;
-    }
+  /* As wide as the page's content, so the football and the last link line up with it. */
+  .site-nav-row {
+    @apply mx-auto flex h-(--header-h) max-w-[1160px] items-stretch justify-between gap-6 px-5 max-nav:gap-1.5 max-tab:px-3.5;
   }
 
-  .glass-icon {
-    @apply size-[22px] shrink-0;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  /* The football and the site's name. Without room for every page, it is the menu button. */
   .nav-brand {
-    @apply relative flex min-h-11 items-center gap-2.5 justify-self-start rounded-full pr-2 pl-3 text-[16px] font-bold whitespace-nowrap no-underline max-nav:gap-[3px] max-nav:pr-1 max-nav:pl-[7px];
-    color: inherit;
+    @apply flex shrink-0 items-center gap-2.5 text-[17px] font-bold whitespace-nowrap text-white no-underline;
     font-stretch: 86%;
 
-    &[data-current] {
-      background: light-dark(rgb(12 31 42 / 9%), rgb(255 255 255 / 15%));
-    }
-
     & .football {
-      @apply size-[27px] shrink-0 transition-[rotate] duration-300;
+      @apply size-[28px] shrink-0 transition-[rotate] duration-300 max-nav:size-[26px];
       transition-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1);
     }
 
-    &:hover .football,
-    &[aria-expanded='true'] .football {
+    &:hover .football {
       rotate: 45deg;
     }
   }
 
+  .nav-links {
+    @apply relative flex items-stretch gap-1 nav:-mr-3.5 max-nav:max-w-[460px] max-nav:grow max-nav:gap-0;
+  }
+
+  .nav-item {
+    @apply flex items-center justify-center gap-1.5 px-3.5 text-[16px] font-semibold whitespace-nowrap no-underline transition-colors duration-200 max-nav:grow max-nav:gap-1 max-nav:px-1 max-nav:text-[15px] max-[22rem]:text-[13.5px];
+    color: #b4c6cf;
+
+    @variant max-nav {
+      font-stretch: 84%;
+    }
+
+    &:hover,
+    &[aria-current='page'],
+    &[aria-expanded='true'],
+    &[data-on] {
+      color: #ffffff;
+    }
+  }
+
+  /* The gold line slides along the bottom edge to the current page. */
+  .nav-marker {
+    @apply pointer-events-none absolute bottom-[-1px] left-0 h-[3px] rounded-t-sm bg-[#ffd21f];
+  }
+
   .nav-chevron {
-    @apply size-3 shrink-0 opacity-80 max-[22rem]:hidden transition-[rotate] duration-200;
+    @apply size-3 shrink-0 opacity-80 transition-[rotate] duration-200;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;
@@ -757,24 +701,34 @@
     }
   }
 
-  .glass-links {
-    @apply relative flex gap-0.5 max-nav:gap-0;
+  /* No left edge is set, so it opens under its button. Phones line it up with the last link, to keep it on screen. */
+  .nav-menu {
+    @apply absolute top-[calc(100%+6px)] grid w-[270px] max-tab:right-0 rounded-xl p-1.5 text-white;
+    background: #0a2234;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 12%),
+      0 18px 44px rgb(0 8 15 / 45%);
+    animation: var(--animate-modal);
 
     & a {
-      @apply relative flex min-h-11 items-center justify-center rounded-full px-[13px] text-[16px] font-semibold whitespace-nowrap no-underline transition-colors duration-200 max-nav:grow max-nav:px-0.5 max-nav:text-[14.5px];
-      color: var(--glass-soft);
-
-      @variant max-nav {
-        font-stretch: 84%;
-      }
+      @apply grid rounded-lg px-3 py-2.5 text-inherit no-underline;
     }
 
-    & a:hover {
-      color: var(--glass-ink);
+    & b {
+      @apply text-[16px] font-semibold;
     }
 
+    & span {
+      @apply text-[14px] text-[#b4c6cf];
+    }
+
+    & a:hover,
     & a[aria-current='page'] {
-      color: var(--glass-ink);
+      background: rgb(255 255 255 / 9%);
+    }
+
+    & a[aria-current='page'] b {
+      color: #ffd21f;
     }
   }
 
@@ -786,19 +740,6 @@
       inset 0 0 0 1px rgb(255 255 255 / 12%),
       inset 0 1px 0 rgb(255 255 255 / 55%),
       0 3px 12px rgb(0 8 15 / 20%);
-
-    .over-night & {
-      background: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 17%));
-    }
-  }
-
-  .glass-btn {
-    @apply relative grid h-11 min-w-11 place-items-center rounded-full transition-colors duration-200;
-    color: inherit;
-
-    &:hover {
-      background: light-dark(rgb(12 31 42 / 8%), rgb(255 255 255 / 11%));
-    }
   }
 
   .segmented {
@@ -814,33 +755,6 @@
     & button:hover,
     & button[aria-checked='true'] {
       color: var(--text);
-    }
-
-    .glass-island & button {
-      @apply px-3 text-[14px];
-      color: var(--glass-soft);
-    }
-
-    .glass-island.over-night & {
-      background: rgb(0 6 12 / 30%);
-    }
-
-    .glass-island & button[aria-checked='true'] {
-      color: var(--glass-ink);
-    }
-  }
-
-  .nav-menu {
-    @apply absolute top-16 left-5 grid w-[min(330px,calc(100vw-20px))] max-nav:left-2.5 gap-1 p-2.5 text-fg;
-    animation: var(--animate-modal);
-  }
-
-  .menu-link {
-    @apply flex min-h-12 items-center rounded-control px-3.5 text-[17px] font-semibold text-fg no-underline;
-
-    &:hover,
-    &[aria-current='page'] {
-      @apply bg-surface-2;
     }
   }
 

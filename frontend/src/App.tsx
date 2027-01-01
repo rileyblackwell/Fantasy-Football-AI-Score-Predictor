@@ -18,8 +18,6 @@ interface Page {
   path: string
   title: string
   description: string
-  /** The page only has PPR numbers, so the scoring switch is hidden. */
-  pprOnly?: boolean
 }
 
 const PAGES: Page[] = [
@@ -50,14 +48,12 @@ const PAGES: Page[] = [
   {
     path: '/accuracy',
     title: 'Scorecard',
-    pprOnly: true,
     description:
       'Transparent week-by-week accuracy scorecard grading every fantasy football projection against real box scores.',
   },
   {
     path: '/about',
     title: 'How It Works',
-    pprOnly: true,
     description:
       'Learn how our LightGBM fantasy football model uses box scores, usage trends, Vegas lines, and matchups.',
   },
@@ -71,7 +67,6 @@ const PAGES: Page[] = [
 export default function App() {
   const { pathname } = useLocation()
   const [quickJumpOpen, setQuickJumpOpen] = useState(false)
-  const page = PAGES.find((p) => matchPath(p.path, pathname))
 
   // Each page opens at the top with its own title. The player page then adds the player's name.
   useEffect(() => {
@@ -88,7 +83,7 @@ export default function App() {
       >
         Skip to main content
       </a>
-      <SiteHeader pathname={pathname} showScoring={!page?.pprOnly} onSearch={() => setQuickJumpOpen(true)} />
+      <SiteHeader pathname={pathname} />
       <main
         className="mx-auto w-full max-w-[1160px] flex-1 px-5 pt-[calc(var(--header-h)+1.75rem)] pb-14 outline-none max-tab:px-3.5 max-tab:pb-11"
         id="main-content"
