@@ -490,10 +490,10 @@
 
 /* Smaller than the other switches, since few people change it twice. */
 @utility footer-theme {
-  @apply self-end justify-self-end max-tab:col-span-2;
+  @apply shrink-0;
 
   & button {
-    @apply h-10 px-3 text-[13.5px];
+    @apply h-10 px-3 text-[13.5px] max-tab:px-2.5;
   }
 }
 
@@ -888,42 +888,54 @@
     }
   }
 
+  /* The end of the page, in the same band as the controls: white in the light theme, the nav's color in the dark one. */
   .site-footer {
-    @apply px-5 pb-8 text-muted max-tab:px-3.5 max-tab:pb-5;
-  }
+    @apply border-t border-line text-[14px] text-muted;
+    background: light-dark(#ffffff, #051421);
 
-  /* A yard line across the page, with hash marks above it and the ball in the middle. */
-  .footer-line {
-    @apply relative -mx-5 mb-6 grid h-[26px] place-items-center max-tab:-mx-3.5 max-tab:mb-4;
-
-    &::before {
-      @apply absolute inset-x-0 top-1 h-2.5 opacity-60;
-      content: '';
-      background:
-        linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat,
-        repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px 14px);
+    & > div {
+      @apply mx-auto max-w-[1160px] px-5 max-tab:px-3.5;
     }
   }
 
-  /* Three columns. Phones fit two, and the theme goes below them in the bottom right corner. */
-  .footer-columns {
-    @apply mx-auto grid max-w-[1120px] grid-cols-[1fr_auto_1fr] gap-x-10 gap-y-4 max-tab:grid-cols-[1fr_auto] max-tab:gap-x-8;
-
-    & a {
-      @apply flex min-h-11 w-fit items-center text-[15px] font-semibold text-fg no-underline transition-colors hover:text-accent;
-    }
-  }
-
-  .footer-about {
-    @apply max-w-[330px] text-[14px] leading-[1.5];
-
-    & p + p {
-      @apply mt-1.5;
-    }
+  /* The site on the left and its pages in two short rows on the right. Phones put the pages below. */
+  .footer-top {
+    @apply flex items-center justify-between gap-x-10 pt-5 pb-3.5 max-tab:block max-tab:pb-2;
   }
 
   .footer-links {
-    @apply -mt-2.5 whitespace-nowrap;
+    @apply grid grid-cols-[repeat(3,auto)] gap-x-10 max-tab:mt-2 max-tab:justify-between max-tab:gap-x-4;
+
+    & a {
+      @apply flex min-h-10 items-center text-[15px] font-semibold text-fg no-underline transition-colors hover:text-accent;
+    }
+  }
+
+  .footer-brand {
+    @apply mb-1 flex w-fit items-center gap-2.5 text-[17px] font-bold text-fg no-underline;
+    font-stretch: 86%;
+  }
+
+  /* The line above it runs the width of the text, not of the page. */
+  .footer-bottom {
+    @apply relative flex items-center justify-between gap-4 py-3;
+
+    & p {
+      @apply text-[13px] leading-[1.4] max-tab:max-w-[130px];
+    }
+
+    & span {
+      @apply inline-block;
+    }
+
+    &::before {
+      @apply absolute inset-x-5 top-0 border-t border-line max-tab:inset-x-3.5;
+      content: '';
+    }
+
+    & a {
+      @apply font-semibold text-fg underline decoration-line underline-offset-3 hover:text-accent;
+    }
   }
 
   /*
