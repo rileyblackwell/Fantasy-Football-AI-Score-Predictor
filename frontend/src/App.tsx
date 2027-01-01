@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import clsx from 'clsx'
-import { Link, matchPath, Navigate, Route, Routes, useLocation } from 'react-router'
+import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router'
 import { setPageMeta } from './lib/meta'
-import { useCompareList } from './lib/store'
 import CompareTray from './components/CompareTray'
 import QuickJump from './components/QuickJump'
+import SiteFooter from './components/SiteFooter'
 import SiteHeader from './components/SiteHeader'
 import RankingsView from './views/RankingsView'
 
@@ -70,7 +69,6 @@ const PAGES: Page[] = [
 ]
 
 export default function App() {
-  const compareList = useCompareList()
   const { pathname } = useLocation()
   const [quickJumpOpen, setQuickJumpOpen] = useState(false)
   const page = PAGES.find((p) => matchPath(p.path, pathname))
@@ -92,10 +90,7 @@ export default function App() {
       </a>
       <SiteHeader pathname={pathname} showScoring={!page?.pprOnly} onSearch={() => setQuickJumpOpen(true)} />
       <main
-        className={clsx(
-          'mx-auto w-full max-w-[1160px] flex-1 px-5 pt-[calc(var(--header-h)+1.75rem)] pb-14 outline-none max-tab:px-3.5 max-tab:pb-11',
-          compareList.length && pathname !== '/start-sit' ? 'pb-24 max-tab:pb-24' : '',
-        )}
+        className="mx-auto w-full max-w-[1160px] flex-1 px-5 pt-[calc(var(--header-h)+1.75rem)] pb-14 outline-none max-tab:px-3.5 max-tab:pb-11"
         id="main-content"
         tabIndex={-1}
       >
@@ -112,29 +107,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </main>
-      <footer className="px-5 pt-4 pb-10 text-[13px] leading-[1.6] text-muted">
-        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-x-6 gap-y-2 max-tab:justify-center max-tab:text-center">
-          <span className="text-balance">
-            ML projections trained on NFL data since 2016. For entertainment, not betting advice.
-          </span>
-          <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold">
-            <Link className="text-muted no-underline transition-colors hover:text-accent" to="/accuracy">
-              Scorecard
-            </Link>
-            <Link className="text-muted no-underline transition-colors hover:text-accent" to="/about">
-              How it works
-            </Link>
-            <a
-              className="text-muted no-underline transition-colors hover:text-accent"
-              href="https://github.com/nflverse"
-              target="_blank"
-              rel="noopener"
-            >
-              Data by nflverse ↗
-            </a>
-          </span>
-        </div>
-      </footer>
+      <SiteFooter />
       <CompareTray />
       <QuickJump open={quickJumpOpen} onOpenChange={setQuickJumpOpen} />
     </>

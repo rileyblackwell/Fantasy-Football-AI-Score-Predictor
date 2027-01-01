@@ -2,28 +2,16 @@ import { type ChangeEvent, type CSSProperties, Fragment, useMemo, useState } fro
 import clsx from 'clsx'
 import { Link, useSearchParams } from 'react-router'
 import { api, type PredictionRow } from '../lib/api'
-import { consistencyInfo, rangeBar } from '../lib/consistency'
-import { byeFlag, injuryClass, injuryShort, matchesPosition, points } from '../lib/format'
+import { byeFlag, matchesPosition, points } from '../lib/format'
 import { hitRate } from '../lib/grade'
 import { useLoad, usePredictions, useUrlSync, useWeek } from '../lib/hooks'
-import { MAX_PICKS } from '../lib/startSit'
-import {
-  isComparing,
-  isOnRoster,
-  toggleCompare,
-  toggleRoster,
-  useCompareList,
-  useRoster,
-  useScoring,
-} from '../lib/store'
+import { isOnRoster, useRoster, useScoring } from '../lib/store'
 import { team, useSummary } from '../lib/summary'
 import FilterBar, { Toggle } from '../components/FilterBar'
-import GradeMark from '../components/GradeMark'
 import PlayerAvatar from '../components/PlayerAvatar'
-import PosChip from '../components/PosChip'
+import PlayerCard from '../components/PlayerCard'
 import StadiumHero from '../components/StadiumHero'
 import StateMessage from '../components/StateMessage'
-import TeamLogo from '../components/TeamLogo'
 
 type SortKey = 'projected' | 'floor' | 'ceiling' | 'recent' | 'name' | 'team' | 'actual'
 type SortDir = 'asc' | 'desc'
@@ -49,30 +37,14 @@ const sorters: Record<SortKey, (a: PredictionRow, b: PredictionRow) => number> =
   actual: (a, b) => (a.actual ?? -99) - (b.actual ?? -99),
 }
 
-// Repeated class lists, kept here so the markup stays readable.
-const meta = 'mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted whitespace-nowrap'
-const rankCell = 'w-11 font-display text-[17px] font-bold text-muted max-tab:w-[30px] max-tab:text-[15px]'
-const projection = 'font-display text-[24px] leading-none font-extrabold tabular-nums max-tab:text-[20px]'
 const heroSkeleton = 'inline-block animate-pulse rounded-md bg-white/15 align-middle'
 const tile = 'min-w-0'
 const statValue = 'font-display text-[32px] leading-[1.1] font-bold text-white max-tab:text-[23px]'
 const statLabel = 'text-[13px] font-medium whitespace-nowrap text-white/65 max-tab:text-[12px]'
 
-function diffClass(row: PredictionRow) {
-  if (row.actual === null) return ''
-  return row.actual >= row.projected ? 'text-good' : 'text-bad'
-}
-
-/** Whether the projection is at or above the player's last-3-game average. */
-function trend(row: PredictionRow): 'up' | 'down' | null {
-  if (row.recent_avg_ppr === null) return null
-  return row.projected >= row.recent_avg_ppr ? 'up' : 'down'
-}
-
 export default function RankingsView() {
   const { summary, summaryError } = useSummary()
   const roster = useRoster()
-  const compareList = useCompareList()
   const scoring = useScoring()
 
   // Filters start from the URL (?week=2026-9&pos=WR&q=chase&sort=name&dir=desc) so refresh and Back keep them.
@@ -113,18 +85,9 @@ export default function RankingsView() {
   const sortKey = sortUnavailable ? 'projected' : chosenSort.key
   const sortDir = sortUnavailable ? 'desc' : chosenSort.dir
 
-  function toggleSort(key: SortKey) {
-    setSort({ key, dir: sortKey === key ? (sortDir === 'asc' ? 'desc' : 'asc') : DEFAULT_DIR[key] })
-  }
-
   function onSortSelect(e: ChangeEvent<HTMLSelectElement>) {
     const key = e.target.value as SortKey
     setSort({ key, dir: DEFAULT_DIR[key] })
-  }
-
-  function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
-    if (sortKey !== key) return 'none'
-    return sortDir === 'asc' ? 'ascending' : 'descending'
   }
 
   const activeMobileFilters =
@@ -164,18 +127,6 @@ export default function RankingsView() {
   const setLimit = (next: number) => setMore({ filterKey, limit: next })
   const shown = visible.slice(0, limit)
   const remaining = visible.length - shown.length
-
-  // Upcoming bye weeks for the rows on screen, keyed by player.
-  const byes = new Map(shown.map((r) => [r.player_id, byeFlag(r.bye_week, current.week)]))
-  const maxProjection = Math.max(1, ...rows.map((r) => r.projected))
-  const maxCeiling = Math.max(1, ...rows.map((r) => r.ceiling ?? r.projected))
-  const spreads = new Map(
-    shown.flatMap((r) =>
-      r.floor != null && r.ceiling != null
-        ? [[r.player_id, { info: consistencyInfo(r), bar: rangeBar(r.floor, r.projected, r.ceiling, maxCeiling) }]]
-        : [],
-    ),
-  )
 
   const query: Record<string, string> = {}
   if (selectedWeek !== targetKey) query.week = selectedWeek
@@ -390,414 +341,76 @@ export default function RankingsView() {
         }
         count={!loading && !error && rows.length ? `${visible.length} of ${rows.length} players` : undefined}
       />
-      <div className="card mt-3 overflow-hidden">
-        {error || summaryError ? (
-          <StateMessage kind="error" title="Couldn't load projections">
-            <span>{error || summaryError}</span>
-          </StateMessage>
-        ) : loading ? (
-          <div className="py-2" aria-busy="true" aria-label="Loading projections">
-            {Array.from({ length: 8 }, (_, k) => k + 1).map((n) => (
-              <div
-                className="flex items-center gap-3.5 border-b border-line/70 px-5 py-3 last:border-b-0 max-tab:px-3"
-                key={n}
-              >
-                <span className="skeleton h-4 w-[18px]" />
-                <span className="skeleton size-[38px] shrink-0 rounded-full!" />
-                <span className="grid flex-1 gap-[7px]">
-                  <span
-                    className="skeleton h-3 max-w-full"
-                    style={{ width: `${150 - (n % 3) * 22}px` } as CSSProperties}
-                  />
-                  <span className="skeleton h-2.5 w-20" />
-                </span>
-                <span className="skeleton h-[22px] w-[46px]" />
-              </div>
+      {visible.length && !loading && !error && !summaryError ? (
+        <>
+          <ol className="player-cards" aria-label="Player projections">
+            {shown.map((row, i) => (
+              <PlayerCard
+                key={row.player_id}
+                row={row}
+                place={i + 1}
+                rank={positionRank.get(row.player_id)}
+                bye={byeFlag(row.bye_week, current.week)}
+                isPastWeek={isPastWeek}
+                showRange={hasRanges}
+                showActual={showActual}
+              />
             ))}
-          </div>
-        ) : !visible.length ? (
-          <StateMessage
-            icon={rows.length ? 'search' : 'football'}
-            title={rows.length ? 'No players match those filters' : 'No projections yet'}
-          >
-            <span>
-              {rows.length
-                ? 'Try another position or clear the search.'
-                : 'The first data refresh may still be running.'}
-            </span>
-            {rows.length && (search || position !== 'ALL' || onlyRoster) ? (
-              <button className="pill mt-2.5" type="button" onClick={clearFilters}>
-                Clear filters
+          </ol>
+          {remaining > 0 ? (
+            <div className="mt-5 flex justify-center">
+              <button className="pill" type="button" onClick={() => setLimit(limit + PAGE_SIZE)}>
+                Show {Math.min(PAGE_SIZE, remaining)} more{' '}
+                <span className="font-semibold text-muted">· {remaining} left</span>
               </button>
-            ) : null}
-          </StateMessage>
-        ) : (
-          <div className="relative overflow-x-auto rounded-[inherit]">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className={rankCell}>#</th>
-                  <th aria-sort={ariaSort('name')}>
-                    <button
-                      className={clsx(
-                        'inline-flex items-center gap-1 transition-colors hover:text-fg',
-                        sortKey === 'name' ? 'text-fg' : '',
-                      )}
-                      type="button"
-                      onClick={() => toggleSort('name')}
-                    >
-                      Player{' '}
-                      {sortKey === 'name' ? (
-                        <span className="text-accent" aria-hidden="true">
-                          {sortDir === 'asc' ? '↑' : '↓'}
-                        </span>
-                      ) : null}
-                    </button>
-                  </th>
-                  <th className="max-tab:hidden">Matchup</th>
-                  <th className="text-right max-tab:hidden" aria-sort={ariaSort('recent')}>
-                    <button
-                      className={clsx(
-                        'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
-                        sortKey === 'recent' ? 'text-fg' : '',
-                      )}
-                      type="button"
-                      onClick={() => toggleSort('recent')}
-                    >
-                      {sortKey === 'recent' ? (
-                        <span className="text-accent" aria-hidden="true">
-                          {sortDir === 'asc' ? '↑' : '↓'}
-                        </span>
-                      ) : null}{' '}
-                      Last 3 avg
-                    </button>
-                  </th>
-                  <th className="text-right" aria-sort={ariaSort('projected')}>
-                    <button
-                      className={clsx(
-                        'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
-                        sortKey === 'projected' ? 'text-fg' : '',
-                      )}
-                      type="button"
-                      onClick={() => toggleSort('projected')}
-                    >
-                      {sortKey === 'projected' ? (
-                        <span className="text-accent" aria-hidden="true">
-                          {sortDir === 'asc' ? '↑' : '↓'}
-                        </span>
-                      ) : null}
-                      <span className="max-tab:hidden">Projected</span>
-                      <span className="hidden max-tab:inline" title="Projected">
-                        Proj
-                      </span>
-                    </button>
-                  </th>
-                  {hasRanges ? (
-                    <th
-                      className="text-right max-tab:hidden"
-                      aria-sort={ariaSort('ceiling')}
-                      title="10th to 90th percentile outcome"
-                    >
-                      <button
-                        className={clsx(
-                          'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
-                          sortKey === 'ceiling' || sortKey === 'floor' ? 'text-fg' : '',
-                        )}
-                        type="button"
-                        onClick={() => toggleSort('ceiling')}
-                      >
-                        {sortKey === 'ceiling' || sortKey === 'floor' ? (
-                          <span className="text-accent" aria-hidden="true">
-                            {sortDir === 'asc' ? '↑' : '↓'}
-                          </span>
-                        ) : null}{' '}
-                        Range
-                      </button>
-                    </th>
-                  ) : null}
-                  {showActual ? (
-                    <th className="text-right" aria-sort={ariaSort('actual')}>
-                      <button
-                        className={clsx(
-                          'ml-auto inline-flex items-center gap-1 transition-colors hover:text-fg',
-                          sortKey === 'actual' ? 'text-fg' : '',
-                        )}
-                        type="button"
-                        onClick={() => toggleSort('actual')}
-                      >
-                        {sortKey === 'actual' ? (
-                          <span className="text-accent" aria-hidden="true">
-                            {sortDir === 'asc' ? '↑' : '↓'}
-                          </span>
-                        ) : null}{' '}
-                        Actual
-                      </button>
-                    </th>
-                  ) : null}
-                  {showActual ? (
-                    <th className="text-center max-tab:hidden" title="Within 5 points of the projection">
-                      Accurate
-                    </th>
-                  ) : null}
-                  <th className="w-[80px] text-right max-tab:w-9">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((row, i) => (
-                  <tr
-                    className="group/row"
-                    key={row.player_id}
-                    style={{ '--team': team(row.team)?.color || 'transparent' } as CSSProperties}
-                  >
-                    <td className={clsx(rankCell, 'team-edge group-hover/row:text-fg')}>{i + 1}</td>
-                    <td>
-                      <Link
-                        className="group/player flex items-center gap-3 rounded-md text-fg no-underline focus-visible:outline-offset-4 max-tab:gap-[9px]"
-                        to={`/players/${row.player_id}`}
-                      >
-                        <PlayerAvatar src={row.headshot_url} name={row.name} teamAbbr={row.team} size={38} />
-                        <span>
-                          <span className="font-bold transition-colors duration-[120ms] group-hover/player:text-accent group-focus-visible/player:text-accent">
-                            {row.name}
-                          </span>
-                          {row.injury_status ? (
-                            <span
-                              className={clsx(
-                                'ml-1.5 inline-block rounded-sm px-[5px] py-px align-[1px] text-[10.5px] font-extrabold tracking-[0.03em]',
-                                injuryClass(row.injury_status),
-                              )}
-                              title={`${row.injury_status}${row.injury ? ` (${row.injury})` : ''}`}
-                            >
-                              {injuryShort(row.injury_status)}
-                            </span>
-                          ) : null}
-                          {byes.get(row.player_id)?.soon ? (
-                            <span
-                              className="ml-1.5 inline-block rounded-sm bg-accent-soft px-[5px] py-px align-[1px] text-[10.5px] font-extrabold tracking-[0.03em] text-accent uppercase"
-                              title={byes.get(row.player_id)?.title}
-                            >
-                              {byes.get(row.player_id)?.label}
-                            </span>
-                          ) : null}
-                          <span className={meta}>
-                            <PosChip pos={row.position} rank={positionRank.get(row.player_id)} />
-                            <span>
-                              {row.team}
-                              <span className="hidden max-tab:inline">
-                                {' '}
-                                {row.is_home ? 'vs' : '@'} {row.opponent}
-                              </span>
-                            </span>
-                            {byes.get(row.player_id) && !byes.get(row.player_id)?.soon ? (
-                              <span className="max-tab:hidden" title={byes.get(row.player_id)?.title}>
-                                · {byes.get(row.player_id)?.label}
-                              </span>
-                            ) : null}
-                          </span>
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="max-tab:hidden">
-                      <span className="inline-flex items-center gap-2 font-semibold text-muted">
-                        <span>{row.is_home ? 'vs' : '@'}</span>
-                        <TeamLogo abbr={row.opponent} size={24} /> {row.opponent}
-                      </span>
-                    </td>
-                    <td className="text-right text-muted max-tab:hidden">
-                      {row.recent_avg_ppr !== null ? points(row.recent_avg_ppr) : '–'}{' '}
-                      {trend(row) ? (
-                        <span
-                          className={clsx('ml-0.5 text-[10px]', trend(row) === 'up' ? 'text-good' : 'text-doubtful')}
-                          title={
-                            trend(row) === 'up'
-                              ? 'Projection is at or above the last-3-game average'
-                              : 'Projection is below the last-3-game average'
-                          }
-                        >
-                          {trend(row) === 'up' ? '▲' : '▼'}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className={clsx('text-right', { 'opacity-45': row.injury_status === 'Out' })}>
-                      <div
-                        className={projection}
-                        title={row.injury_status === 'Out' ? 'Ruled out this week' : undefined}
-                      >
-                        {points(row.projected)}
-                      </div>
-                      {/* The bar is 72px at full scale, 44px on phones so the row fits without sideways scrolling. */}
-                      <div
-                        className="mt-1.5 ml-auto h-1 rounded-xs bg-bar [--bar-max:72px] max-tab:[--bar-max:44px]"
-                        style={{ width: `calc(var(--bar-max) * ${row.projected / maxProjection})` } as CSSProperties}
-                      />
-                      {row.floor != null && row.ceiling != null ? (
-                        <div className="mt-1 hidden whitespace-nowrap text-[11px] font-semibold text-muted tabular-nums max-tab:block">
-                          {points(row.floor)}–{points(row.ceiling)}
-                        </div>
-                      ) : null}
-                    </td>
-                    {hasRanges ? (
-                      <td className={clsx('text-right max-tab:hidden', { 'opacity-45': row.injury_status === 'Out' })}>
-                        {row.floor != null && row.ceiling != null ? (
-                          <Fragment>
-                            <div className="text-[13px] font-semibold tabular-nums">
-                              {points(row.floor)}–{points(row.ceiling)}
-                            </div>
-                            <div
-                              className="range-track relative mt-1.5 ml-auto h-1.5 w-[84px] rounded-full"
-                              title={spreads.get(row.player_id)?.info?.blurb}
-                            >
-                              <div
-                                className="absolute inset-y-0 rounded-full bg-bar"
-                                style={
-                                  {
-                                    left: `${spreads.get(row.player_id)?.bar.left ?? 0}%`,
-                                    width: `${spreads.get(row.player_id)?.bar.width ?? 0}%`,
-                                  } as CSSProperties
-                                }
-                              />
-                              <div
-                                className="absolute -inset-y-0.5 w-[2px] -translate-x-1/2 rounded-full bg-fg"
-                                style={{ left: `${spreads.get(row.player_id)?.bar.marker ?? 0}%` } as CSSProperties}
-                              />
-                            </div>
-                            {spreads.get(row.player_id)?.info ? (
-                              <div
-                                className="mt-1 text-[10.5px] font-bold text-muted"
-                                title={spreads.get(row.player_id)?.info?.blurb}
-                              >
-                                {spreads.get(row.player_id)?.info?.label}
-                              </div>
-                            ) : null}
-                          </Fragment>
-                        ) : (
-                          <span className="text-muted">–</span>
-                        )}
-                      </td>
-                    ) : null}
-                    {showActual ? (
-                      <td className="text-right">
-                        {row.actual !== null ? (
-                          <span className="inline-flex items-center justify-end gap-1.5">
-                            <span className={clsx([projection, diffClass(row)])}>{points(row.actual)}</span>
-                          </span>
-                        ) : (
-                          <span className="text-muted">{isPastWeek ? 'DNP' : '–'}</span>
-                        )}
-                      </td>
-                    ) : null}
-                    {showActual ? (
-                      <td className="text-center max-tab:hidden">
-                        <GradeMark className="align-middle" projected={row.projected} actual={row.actual} />
-                      </td>
-                    ) : null}
-                    <td className="text-right">
-                      <div className="inline-flex items-center justify-end gap-1 max-tab:flex-col max-tab:gap-0">
-                        <button
-                          className={clsx(
-                            'icon-btn',
-                            isOnRoster(row.player_id)
-                              ? 'border-accent/40 bg-accent-soft text-accent'
-                              : 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
-                          )}
-                          type="button"
-                          aria-pressed={isOnRoster(row.player_id)}
-                          aria-label={
-                            isOnRoster(row.player_id) ? `Remove ${row.name} from my team` : `Add ${row.name} to my team`
-                          }
-                          title={isOnRoster(row.player_id) ? 'On my team' : 'Add to my team'}
-                          onClick={() => toggleRoster(row.player_id)}
-                        >
-                          <svg
-                            className="size-3.5"
-                            viewBox="0 0 24 24"
-                            fill={isOnRoster(row.player_id) ? 'currentColor' : 'none'}
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            aria-hidden="true"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M12 3.5l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.4 6.6 20.3l1-6.1L3.2 9.9l6.1-.9L12 3.5z"
-                            />
-                          </svg>
-                        </button>
-                        <button
-                          className={clsx(
-                            'icon-btn',
-                            isComparing(row.player_id)
-                              ? 'border-accent bg-accent text-on-accent'
-                              : 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
-                          )}
-                          type="button"
-                          aria-pressed={isComparing(row.player_id)}
-                          disabled={!isComparing(row.player_id) && compareList.length >= MAX_PICKS}
-                          aria-label={
-                            isComparing(row.player_id)
-                              ? `Remove ${row.name} from Start/Sit compare`
-                              : `Add ${row.name} to Start/Sit compare`
-                          }
-                          title={
-                            isComparing(row.player_id)
-                              ? 'In Start/Sit compare tray'
-                              : compareList.length >= MAX_PICKS
-                                ? `Max ${MAX_PICKS} players in compare`
-                                : 'Add to Start/Sit compare'
-                          }
-                          onClick={() =>
-                            toggleCompare({
-                              player_id: row.player_id,
-                              name: row.name,
-                              team: row.team,
-                              position: row.position,
-                              headshot_url: row.headshot_url,
-                            })
-                          }
-                        >
-                          {isComparing(row.player_id) ? (
-                            <svg
-                              className="size-3.5"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.5"
-                              aria-hidden="true"
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
-                            </svg>
-                          ) : (
-                            <svg
-                              className="size-3.5"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.5"
-                              aria-hidden="true"
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
-                            </svg>
-                          )}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {remaining > 0 ? (
-              <div className="flex justify-center border-t border-line/70 px-5 py-4">
-                <button className="pill" type="button" onClick={() => setLimit(limit + PAGE_SIZE)}>
-                  Show {Math.min(PAGE_SIZE, remaining)} more{' '}
-                  <span className="font-semibold text-muted">· {remaining} left</span>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="card mt-3 overflow-hidden">
+          {error || summaryError ? (
+            <StateMessage kind="error" title="Couldn't load projections">
+              <span>{error || summaryError}</span>
+            </StateMessage>
+          ) : loading ? (
+            <div className="py-2" aria-busy="true" aria-label="Loading projections">
+              {Array.from({ length: 8 }, (_, k) => k + 1).map((n) => (
+                <div
+                  className="flex items-center gap-3.5 border-b border-line/70 px-5 py-3 last:border-b-0 max-tab:px-3"
+                  key={n}
+                >
+                  <span className="skeleton h-4 w-[18px]" />
+                  <span className="skeleton size-[38px] shrink-0 rounded-full!" />
+                  <span className="grid flex-1 gap-[7px]">
+                    <span
+                      className="skeleton h-3 max-w-full"
+                      style={{ width: `${150 - (n % 3) * 22}px` } as CSSProperties}
+                    />
+                    <span className="skeleton h-2.5 w-20" />
+                  </span>
+                  <span className="skeleton h-[22px] w-[46px]" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <StateMessage
+              icon={rows.length ? 'search' : 'football'}
+              title={rows.length ? 'No players match those filters' : 'No projections yet'}
+            >
+              <span>
+                {rows.length
+                  ? 'Try another position or clear the search.'
+                  : 'The first data refresh may still be running.'}
+              </span>
+              {rows.length && (search || position !== 'ALL' || onlyRoster) ? (
+                <button className="pill mt-2.5" type="button" onClick={clearFilters}>
+                  Clear filters
                 </button>
-              </div>
-            ) : null}
-          </div>
-        )}
-      </div>
+              ) : null}
+            </StateMessage>
+          )}
+        </div>
+      )}
     </section>
   )
 }
