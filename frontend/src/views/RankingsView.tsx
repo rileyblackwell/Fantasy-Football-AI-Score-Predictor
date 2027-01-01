@@ -1,6 +1,6 @@
 import { type ChangeEvent, type CSSProperties, Fragment, useMemo, useState } from 'react'
 import clsx from 'clsx'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { api, type PredictionRow } from '../lib/api'
 import { byeFlag, matchesPosition, points } from '../lib/format'
 import { hitRate } from '../lib/grade'
@@ -8,7 +8,6 @@ import { useLoad, usePredictions, useUrlSync, useWeek } from '../lib/hooks'
 import { isOnRoster, useRoster, useScoring } from '../lib/store'
 import { team, useSummary } from '../lib/summary'
 import FilterBar, { Toggle } from '../components/FilterBar'
-import PlayerAvatar from '../components/PlayerAvatar'
 import PlayerCard from '../components/PlayerCard'
 import StadiumHero from '../components/StadiumHero'
 import StateMessage from '../components/StateMessage'
@@ -188,9 +187,9 @@ export default function RankingsView() {
           </p>
         )}
       </StadiumHero>
-      {/* How many players are projected and how close the projections have been. */}
-      <div className="stats-strip">
-        <div>
+      {/* One section under the field: how close the projections have been, then the controls for the list. */}
+      <div className="deck">
+        <div className="stats-strip">
           <div className={tile}>
             <div className={statLabel}>Players</div>
             <div className={statValue}>
@@ -239,105 +238,64 @@ export default function RankingsView() {
             </div>
           ) : null}
         </div>
-      </div>
-      {!isPastWeek && !loading && leaders.length === 3 ? (
-        <div className="mt-4 grid grid-cols-3 gap-3 max-tab:hidden" aria-label="Top projections">
-          {leaders.map((row) => (
-            <Link
-              className="card card-interactive team-edge group flex flex-col gap-3 px-4 py-3.5 text-fg no-underline"
-              key={row.player_id}
-              to={`/players/${row.player_id}`}
-              style={
-                {
-                  '--team': team(row.team)?.color || 'transparent',
-                } as CSSProperties
-              }
-            >
-              <span className="flex items-center gap-3">
-                <PlayerAvatar src={row.headshot_url} name={row.name} teamAbbr={row.team} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold group-hover:text-accent">{row.name}</span>
-                  <span className="text-[12px] text-muted">
-                    <span
-                      className="font-bold"
-                      style={{ color: `var(--pos-${row.position.toLowerCase()})` } as CSSProperties}
-                    >
-                      {row.position === 'DST' ? 'D/ST' : row.position}
-                      {positionRank.get(row.player_id)}
-                    </span>{' '}
-                    · {row.team} {row.is_home ? 'vs' : '@'} {row.opponent}
-                  </span>
-                </span>
-                <span className="text-[30px] leading-none font-bold text-accent tabular-nums">
-                  {points(row.projected)}
-                </span>
-              </span>
-              <span className="flex justify-between text-[12px] text-muted tabular-nums">
-                <span>Floor {row.floor != null ? points(row.floor) : '–'}</span>
-                <span>Last 3 {row.recent_avg_ppr !== null ? points(row.recent_avg_ppr) : '–'}</span>
-                <span>Ceiling {row.ceiling != null ? points(row.ceiling) : '–'}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      ) : null}
-      <FilterBar
-        name="rankings"
-        positions={positionTabs}
-        position={position}
-        onPosition={setPosition}
-        search={search}
-        onSearch={setSearch}
-        changed={activeMobileFilters}
-        selects={
-          <>
-            <select
-              className="control control-select max-tab:flex-1"
-              id="rankings-sort"
-              value={sortKey}
-              aria-label="Sort by"
-              onChange={onSortSelect}
-            >
-              <option value="projected">Sort: Projection</option>
-              {hasRanges ? <option value="ceiling">Sort: Highest ceiling</option> : null}
-              {hasRanges ? <option value="floor">Sort: Safest floor</option> : null}
-              <option value="recent">Sort: Last 3 games</option>
-              <option value="name">Sort: Name</option>
-              <option value="team">Sort: Team</option>
-              {showActual ? <option value="actual">Sort: Actual</option> : null}
-            </select>
-            {weekOptions.length > 1 ? (
+        <FilterBar
+          name="rankings"
+          positions={positionTabs}
+          position={position}
+          onPosition={setPosition}
+          search={search}
+          onSearch={setSearch}
+          changed={activeMobileFilters}
+          selects={
+            <>
               <select
                 className="control control-select max-tab:flex-1"
-                id="rankings-week"
-                value={selectedWeek}
-                onChange={(e) => setSelectedWeek(e.target.value)}
-                aria-label="Week"
+                id="rankings-sort"
+                value={sortKey}
+                aria-label="Sort by"
+                onChange={onSortSelect}
               >
-                {weekOptions.map((w) => (
-                  <option key={w.value} value={w.value}>
-                    {w.label}
-                  </option>
-                ))}
+                <option value="projected">Sort: Projection</option>
+                {hasRanges ? <option value="ceiling">Sort: Highest ceiling</option> : null}
+                {hasRanges ? <option value="floor">Sort: Safest floor</option> : null}
+                <option value="recent">Sort: Last 3 games</option>
+                <option value="name">Sort: Name</option>
+                <option value="team">Sort: Team</option>
+                {showActual ? <option value="actual">Sort: Actual</option> : null}
               </select>
-            ) : null}
-          </>
-        }
-        toggles={
-          <>
-            {roster.length || onlyRoster ? (
-              <Toggle
-                id="rankings-my-team"
-                label={`My team (${roster.length})`}
-                checked={onlyRoster}
-                onChange={setOnlyRoster}
-              />
-            ) : null}
-            <Toggle id="rankings-hide-out" label="Hide players ruled out" checked={hideOut} onChange={setHideOut} />
-          </>
-        }
-        count={!loading && !error && rows.length ? `${visible.length} of ${rows.length} players` : undefined}
-      />
+              {weekOptions.length > 1 ? (
+                <select
+                  className="control control-select max-tab:flex-1"
+                  id="rankings-week"
+                  value={selectedWeek}
+                  onChange={(e) => setSelectedWeek(e.target.value)}
+                  aria-label="Week"
+                >
+                  {weekOptions.map((w) => (
+                    <option key={w.value} value={w.value}>
+                      {w.label}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </>
+          }
+          toggles={
+            <>
+              {roster.length || onlyRoster ? (
+                <Toggle
+                  id="rankings-my-team"
+                  label={`My team (${roster.length})`}
+                  checked={onlyRoster}
+                  onChange={setOnlyRoster}
+                />
+              ) : null}
+              <Toggle id="rankings-hide-out" label="Hide players ruled out" checked={hideOut} onChange={setHideOut} />
+            </>
+          }
+          count={!loading && !error && rows.length ? `${visible.length} of ${rows.length} players` : undefined}
+        />
+      </div>
       {visible.length && !loading && !error && !summaryError ? (
         <>
           <ol className="player-cards" aria-label="Player projections">

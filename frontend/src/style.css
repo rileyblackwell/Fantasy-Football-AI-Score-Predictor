@@ -548,6 +548,15 @@
 
   @variant max-tab {
     box-shadow: none;
+
+    /* The band around it already runs edge to edge, so the row lines up with the numbers and the search. */
+    .deck & {
+      @apply mx-0 w-full border-0 bg-transparent p-0;
+    }
+
+    .deck & .glass-marker {
+      @apply inset-y-0;
+    }
   }
 }
 
@@ -884,19 +893,34 @@
   }
 
   /*
-   * The season's numbers in a band across the page, right under the turf. It has the nav's colors in both
-   * themes, so the two bands frame the stadium.
+   * The season's numbers and the list's controls in one band across the page, right under the turf. It has the
+   * nav's colors in both themes, so the two bands frame the stadium.
    */
-  .stats-strip {
+  .deck {
     --text: #ffffff;
     --muted: #b4c6cf;
     --accent: #ffd21f;
-    @apply mx-[calc(50%-50vw)] border-y border-white/12 bg-[#051421] text-center;
+    --accent-text: #10202a;
+    --surface: #102536;
+    --surface-2: rgb(255 255 255 / 7%);
+    --surface-3: rgb(255 255 255 / 16%);
+    --border: rgb(255 255 255 / 13%);
+    --chip: linear-gradient(rgb(255 255 255 / 30%), rgb(255 255 255 / 17%));
+    --well: rgb(255 255 255 / 6%);
+    @apply mx-[calc(50%-50vw)] border-b border-line bg-[#051421] text-fg;
     color-scheme: dark;
 
     & > div {
-      @apply mx-auto flex max-w-[1000px] justify-around gap-x-4 px-5 py-4 max-tab:gap-x-1 max-tab:px-2 max-tab:py-3.5;
+      @apply mx-auto max-w-[1160px] px-5 max-tab:px-3.5;
     }
+
+    & .filter-bar {
+      @apply mt-0 pb-5 max-tab:pb-3.5;
+    }
+  }
+
+  .stats-strip {
+    @apply grid auto-cols-fr grid-flow-col py-5 text-center max-tab:flex max-tab:justify-between max-tab:pt-4 max-tab:pb-4;
   }
 
   /* No panel around it: the positions and the search sit straight on the page, and the lists below keep the cards. */
