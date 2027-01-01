@@ -24,7 +24,7 @@ const DEFAULT_DIR: Record<SortKey, SortDir> = {
   team: 'asc',
   actual: 'desc',
 }
-const PAGE_SIZE = 50
+const PAGE_SIZE = 25
 
 const sorters: Record<SortKey, (a: PredictionRow, b: PredictionRow) => number> = {
   projected: (a, b) => a.projected - b.projected,
@@ -313,16 +313,16 @@ export default function RankingsView() {
             ))}
           </ol>
           {remaining > 0 ? (
-            <div className="mt-5 flex justify-center">
-              <button className="pill" type="button" onClick={() => setLimit(limit + PAGE_SIZE)}>
-                Show {Math.min(PAGE_SIZE, remaining)} more{' '}
-                <span className="font-semibold text-muted">· {remaining} left</span>
+            <div className="load-more">
+              <button className="pill max-tab:w-full max-tab:justify-center" type="button" onClick={() => setLimit(limit + PAGE_SIZE)}>
+                Load {Math.min(PAGE_SIZE, remaining)} more{' '}
+                <span className="font-semibold text-muted">({remaining} left)</span>
               </button>
             </div>
           ) : null}
         </>
       ) : (
-        <div className="card mt-3 overflow-hidden">
+        <div className="player-panel">
           {error || summaryError ? (
             <StateMessage kind="error" title="Couldn't load projections">
               <span>{error || summaryError}</span>

@@ -22,13 +22,13 @@ interface Props {
   showActual: boolean
 }
 
-/** One player's week as a tile, with the numbers in the windows of a scoreboard. */
+/** One player's week, with the numbers in the windows of a scoreboard. */
 export default function PlayerCard({ row, place, rank, bye, isPastWeek, showRange, showActual }: Props) {
   const spread = consistencyInfo(row)
   const isOut = row.injury_status === 'Out'
 
   return (
-    <li className="card player-card">
+    <li className="player-card">
       <Link
         className="group flex min-w-0 items-center gap-3 rounded-md text-fg no-underline"
         to={`/players/${row.player_id}`}
