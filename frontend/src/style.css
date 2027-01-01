@@ -534,6 +534,76 @@
   background-position: 14px center;
 }
 
+/* Position tabs: plain words on a line, like the nav bar. Phones run them edge to edge. */
+@utility filter-positions {
+  @apply w-full rounded-none border-b border-line max-tab:-mx-3.5 max-tab:w-[calc(100%+1.75rem)] max-tab:px-1.5;
+  background: none;
+  box-shadow: none;
+
+  & button {
+    @apply h-[52px] rounded-md px-4 text-[17px] tab:grow-0 max-tab:px-1;
+  }
+
+  & .glass-marker {
+    @apply top-auto bottom-[-1px] h-[3px] rounded-t-sm rounded-b-none;
+    background: var(--tab);
+    box-shadow: none;
+    transition: background-color 250ms;
+  }
+}
+
+/* One field with thin lines between its parts, instead of a row of separate boxes. */
+@utility filter-search {
+  @apply flex h-[50px] min-w-[300px] flex-1 items-stretch rounded-control border border-line bg-surface-2 transition-[border-color,box-shadow] duration-150 max-tab:min-w-full;
+
+  &:has(input:focus) {
+    @apply border-accent;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+
+  & .control {
+    @apply h-auto rounded-none border-0 bg-transparent;
+  }
+
+  & input::placeholder {
+    text-overflow: ellipsis;
+  }
+
+  & .control:focus {
+    box-shadow: none;
+  }
+
+  & .control:focus-visible:not(input) {
+    @apply rounded-control outline-2 outline-offset-[-3px] outline-accent outline-solid;
+  }
+
+  & .control + .control {
+    box-shadow: inset 1px 0 0 var(--border);
+  }
+
+  /* As wide as the choice it shows, which leaves the room to the search. */
+  & select {
+    @apply font-semibold;
+    field-sizing: content;
+  }
+
+  & .filter-toggle {
+    @apply relative grid w-[52px] shrink-0 cursor-pointer place-items-center px-0 tab:hidden;
+  }
+}
+
+/* The sort and the week: two small menus, and on phones one full line each, like the switches below them. */
+@utility filter-selects {
+  @apply flex gap-2 max-tab:w-full max-tab:flex-col max-tab:gap-0;
+
+  @variant max-tab {
+    & .control {
+      @apply h-[50px] w-full flex-none rounded-none border-0 border-b border-line bg-transparent px-1;
+      background-position: right 6px center;
+    }
+  }
+}
+
 @utility pill {
   @apply h-10 shrink-0 rounded-full border border-line bg-surface-2 px-4 text-[14px] font-semibold text-muted transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98];
 
@@ -830,24 +900,17 @@
     }
   }
 
+  /* No panel around it: the tabs and the search sit straight on the page, and the lists below keep the cards. */
   .filter-bar {
-    @apply mt-4 flex flex-wrap items-center gap-2.5 p-3 max-tab:p-2.5;
-  }
-
-  .filter-positions {
-    @apply max-tab:w-full;
-  }
-
-  .filter-toggle {
-    @apply relative grid w-11 shrink-0 place-items-center px-0;
+    @apply mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 max-tab:mt-0;
   }
 
   .filter-count {
-    @apply absolute -top-1 -right-1 grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent;
+    @apply absolute top-1 right-1 grid size-[18px] place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent;
   }
 
   .filter-more {
-    @apply flex flex-wrap items-center gap-x-4 gap-y-2.5 max-tab:w-full;
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2.5 max-tab:w-full max-tab:gap-0;
   }
 
   .filter-toggles {
@@ -855,7 +918,7 @@
   }
 
   .filter-players {
-    @apply ml-auto px-1.5 text-[13px] text-muted max-tab:hidden;
+    @apply ml-auto text-[13px] text-muted max-tab:hidden;
   }
 
   .toggle {

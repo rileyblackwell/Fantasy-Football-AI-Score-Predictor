@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 import clsx from 'clsx'
 import ScoringSelect from './ScoringSelect'
 import Segmented from './Segmented'
@@ -23,13 +23,25 @@ interface Props {
 
 const NAMES: Record<string, string> = { ALL: 'All', FLEX: 'Flex', DST: 'D/ST' }
 
-/** The controls above a player list. On phones, all but the position and the search fold behind a button. */
+/** The line under a position's tab has the same color as its badge in the list. */
+const TAB_COLORS: Record<string, string> = {
+  QB: 'var(--pos-qb)',
+  RB: 'var(--pos-rb)',
+  WR: 'var(--pos-wr)',
+  TE: 'var(--pos-te)',
+  DST: 'var(--pos-dst)',
+}
+
+/**
+ * The controls above a player list: a row of position tabs, then one field that holds the search, the scoring and,
+ * on phones, the button for the rest of the filters.
+ */
 export default function FilterBar(props: Props) {
   const { name, positions, position, onPosition, search, onSearch, changed, selects, toggles, count } = props
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="card filter-bar">
+    <div className="filter-bar" style={{ '--tab': TAB_COLORS[position] ?? 'var(--accent)' } as CSSProperties}>
       <Segmented
         className="filter-positions"
         label="Position"
@@ -37,19 +49,19 @@ export default function FilterBar(props: Props) {
         value={position}
         onChange={onPosition}
       />
-      <div className="flex min-w-[210px] flex-1 items-center gap-2 max-tab:basis-full">
+      <div className="filter-search">
         <input
           className="control control-search min-w-0 flex-1"
           id={`${name}-search`}
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           type="search"
-          placeholder="Search players or teams"
+          placeholder="Player or team"
           aria-label="Search players or teams"
         />
         <ScoringSelect id={`${name}-scoring`} />
         <button
-          className={clsx('control filter-toggle tab:hidden', open && 'text-fg')}
+          className={clsx('control filter-toggle', open && 'text-accent')}
           id={`${name}-filters-toggle`}
           type="button"
           aria-label={changed ? `Filters, ${changed} changed` : 'Filters'}
@@ -72,7 +84,7 @@ export default function FilterBar(props: Props) {
         </button>
       </div>
       <div className={clsx('filter-more', !open && 'max-tab:hidden')} id={`${name}-more-filters`}>
-        <div className="flex gap-2 max-tab:w-full max-tab:*:min-w-0 max-tab:*:flex-1">{selects}</div>
+        <div className="filter-selects">{selects}</div>
         <div className="filter-toggles">{toggles}</div>
       </div>
       {count ? (
