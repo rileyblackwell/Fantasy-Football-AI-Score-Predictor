@@ -188,15 +188,9 @@ export default function RankingsView() {
           </p>
         )}
       </StadiumHero>
-      {/* How many players are projected and how close the projections have been. */}
+      {/* How close the projections have been. */}
       <div className="stats-strip">
         <div>
-          <div className={tile}>
-            <div className={statLabel}>Players</div>
-            <div className={statValue}>
-              {!loading ? <span>{rows.length || '–'}</span> : <span className="skeleton inline-block h-[30px] w-14" />}
-            </div>
-          </div>
           {isPastWeek && weekHits ? (
             <Fragment>
               <div className={tile}>
